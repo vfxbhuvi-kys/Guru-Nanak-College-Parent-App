@@ -1,8 +1,10 @@
 import { COLLEGE_DATA } from '../data/collegeData';
+import { datasetToSnapshot } from '../services/mappers';
 import type {
   Lang,
   OfflineSnapshot,
   ParentAlert,
+  ParentPortalDataset,
   SentMessage,
   ThemeMode,
 } from '../types';
@@ -11,11 +13,13 @@ const KEYS = {
   lang: 'gnc_lang',
   logged: 'gnc_logged',
   phone: 'gnc_phone',
+  regNo: 'gnc_reg_no',
   photo: 'gnc_photo',
   sent: 'gnc_sent_msgs',
   theme: 'gnc_theme',
   alerts: 'gnc_alerts_v3',
   snapshot: 'gnc_offline_snapshot_v3',
+  dataset: 'gnc_cached_dataset_v1',
   resultBanner: 'gnc_result_banner',
 } as const;
 
@@ -37,19 +41,10 @@ function safeSet<T>(key: string, value: T): void {
   }
 }
 
-export function buildSnapshot(): OfflineSnapshot {
-  return {
-    savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    studentName: COLLEGE_DATA.student.name,
-    reg: COLLEGE_DATA.student.reg,
-    subjects: COLLEGE_DATA.subjects,
-    semesters: COLLEGE_DATA.semesters,
-    arrears: COLLEGE_DATA.arrears,
-    condonationDays: COLLEGE_DATA.attendance.condonationDays,
-    withheld: COLLEGE_DATA.attendance.withheld,
-    absentDates: COLLEGE_DATA.absent,
-    absentPeriods: COLLEGE_DATA.absentPeriods,
-  };
+export function buildSnapshot(
+  dataset: ParentPortalDataset = COLLEGE_DATA
+): OfflineSnapshot {
+  return datasetToSnapshot(dataset);
 }
 
 export const storage = {
@@ -61,6 +56,9 @@ export const storage = {
 
   getPhone: (): string => safeGet<string>(KEYS.phone, '+91 98XXXXXX01'),
   setPhone: (phone: string) => safeSet(KEYS.phone, phone),
+
+  getRegNo: (): string => safeGet<string>(KEYS.regNo, COLLEGE_DATA.student.reg),
+  setRegNo: (regNo: string) => safeSet(KEYS.regNo, regNo),
 
   getPhoto: (): string | null => safeGet<string | null>(KEYS.photo, null),
   setPhoto: (photo: string | null) => safeSet(KEYS.photo, photo),
@@ -76,8 +74,12 @@ export const storage = {
   setAlerts: (alerts: ParentAlert[]) => safeSet(KEYS.alerts, alerts),
 
   getSnapshot: (): OfflineSnapshot =>
-    safeGet<OfflineSnapshot>(KEYS.snapshot, buildSnapshot()),
+    safeGet<OfflineSnapshot>(KEYS.snapshot, buildSnapshot(COLLEGE_DATA)),
   setSnapshot: (snap: OfflineSnapshot) => safeSet(KEYS.snapshot, snap),
+
+  getDataset: (): ParentPortalDataset =>
+    safeGet<ParentPortalDataset>(KEYS.dataset, COLLEGE_DATA),
+  setDataset: (dataset: ParentPortalDataset) => safeSet(KEYS.dataset, dataset),
 
   getResultBanner: (): boolean => safeGet<boolean>(KEYS.resultBanner, true),
   setResultBanner: (val: boolean) => safeSet(KEYS.resultBanner, val),

@@ -10,14 +10,19 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { ChangeEvent } from 'react';
-import { COLLEGE_DATA } from '../data/collegeData';
 import { TRANSLATIONS, pickText } from '../data/translations';
-import type { Lang, OfflineSnapshot, TabId } from '../types';
+import type {
+  Lang,
+  OfflineSnapshot,
+  ParentPortalDataset,
+  TabId,
+} from '../types';
 import { calcPct, getAttendanceSummary, statusTier } from '../utils/attendance';
 
 interface HomeViewProps {
   lang: Lang;
   photo: string | null;
+  portalData: ParentPortalDataset;
   snapshot: OfflineSnapshot;
   showResultBanner: boolean;
   onDismissResultBanner: () => void;
@@ -28,6 +33,7 @@ interface HomeViewProps {
 export function HomeView({
   lang,
   photo,
+  portalData,
   snapshot,
   showResultBanner,
   onDismissResultBanner,
@@ -36,7 +42,7 @@ export function HomeView({
 }: HomeViewProps) {
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
-  const st = COLLEGE_DATA.student;
+  const st = portalData.student;
 
   const att = getAttendanceSummary(
     snapshot.subjects,
@@ -281,7 +287,7 @@ export function HomeView({
 
       <div className="card">
         <h2 className={tamClass}>☎️ {t.contacts}</h2>
-        {COLLEGE_DATA.contacts.map((c) => {
+        {portalData.contacts.map((c) => {
           const telDigits = c.phone.replace(/\s+/g, '');
           const waDigits = c.phone.replace(/\D/g, '');
           const encodedMsg = encodeURIComponent(t.waGreeting);

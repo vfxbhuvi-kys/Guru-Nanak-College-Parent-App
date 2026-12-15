@@ -1,13 +1,18 @@
 import { useState } from 'react';
-import { COLLEGE_DATA } from '../data/collegeData';
 import { TRANSLATIONS, pickText } from '../data/translations';
-import type { Lang, MarkCategory, OfflineSnapshot } from '../types';
+import type {
+  Lang,
+  MarkCategory,
+  OfflineSnapshot,
+  ParentPortalDataset,
+} from '../types';
 import { calcPct, statusTier } from '../utils/attendance';
 import { ArrearsCard } from './ArrearsCard';
 import { CgpaSummaryCard } from './CgpaSummaryCard';
 
 interface MarksViewProps {
   lang: Lang;
+  portalData: ParentPortalDataset;
   snapshot: OfflineSnapshot;
 }
 
@@ -22,7 +27,7 @@ const EXAM_TABS: Array<{
   { key: 'sem', labelKey: 'sem', max: 100 },
 ];
 
-export function MarksView({ lang, snapshot }: MarksViewProps) {
+export function MarksView({ lang, portalData, snapshot }: MarksViewProps) {
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
   const [activeExam, setActiveExam] = useState<MarkCategory>('in');
@@ -98,7 +103,7 @@ export function MarksView({ lang, snapshot }: MarksViewProps) {
             {t.studentAvg}: <b>{studentAvg}%</b>
           </span>
           <span>
-            {t.classAvg}: <b>{COLLEGE_DATA.classAvg[activeExam]}%</b>
+            {t.classAvg}: <b>{portalData.classAvg[activeExam]}%</b>
           </span>
         </div>
       </div>

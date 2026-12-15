@@ -1,12 +1,17 @@
 import { MessageCircle, Phone, Smartphone } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { COLLEGE_DATA } from '../data/collegeData';
 import { TRANSLATIONS, pickText } from '../data/translations';
-import type { Lang, ParentAlert, SentMessage } from '../types';
+import type {
+  Lang,
+  ParentAlert,
+  ParentPortalDataset,
+  SentMessage,
+} from '../types';
 
 interface MessagesViewProps {
   lang: Lang;
   isOffline: boolean;
+  portalData: ParentPortalDataset;
   alerts: ParentAlert[];
   sentMessages: SentMessage[];
   onSendMessage: (subjectIndex: number, text: string) => void;
@@ -16,6 +21,7 @@ interface MessagesViewProps {
 export function MessagesView({
   lang,
   isOffline,
+  portalData,
   alerts,
   sentMessages,
   onSendMessage,
@@ -27,9 +33,10 @@ export function MessagesView({
   const [subjectIndex, setSubjectIndex] = useState(0);
   const [draft, setDraft] = useState('');
 
-  const classTeacher = COLLEGE_DATA.contacts[1];
-  const teacherTel = classTeacher.phone.replace(/\s+/g, '');
-  const teacherWa = classTeacher.phone.replace(/\D/g, '');
+  const classTeacher =
+    portalData.contacts.find((c) => c.isMobile) ?? portalData.contacts[0];
+  const teacherTel = classTeacher ? classTeacher.phone.replace(/\s+/g, '') : '';
+  const teacherWa = classTeacher ? classTeacher.phone.replace(/\D/g, '') : '';
   const encodedMsg = encodeURIComponent(t.waGreeting);
 
   const autoAlerts = alerts.filter(
@@ -46,7 +53,7 @@ export function MessagesView({
       text: pickText(al.body, lang),
       queuedOffline: false,
     })),
-    ...COLLEGE_DATA.teacherFb.map((fb, idx) => ({
+    ...portalData.teacherFb.map((fb, idx) => ({
       id: `fb-${idx}`,
       from: 'teacher' as const,
       subjectIdx: fb.s,
@@ -80,35 +87,41 @@ export function MessagesView({
 
   return (
     <>
-      <div className="card">
-        <h2 className={tamClass}>☎️ {t.quickSupport}</h2>
-        <div className={tamClass} style={{ fontWeight: 700 }}>
-          {pickText(classTeacher.name, lang)} ·{' '}
-          <span className="muted">{classTeacher.phone}</span>
+      {classTeacher && (
+        <div className="card">
+          <h2 className={tamClass}>☎️ {t.quickSupport}</h2>
+          <div className={tamClass} style={{ fontWeight: 700 }}>
+            {pickText(classTeacher.name, lang)} ·{' '}
+            <span className="muted">{classTeacher.phone}</span>
+          </div>
+          <div className="contact-actions" style={{ marginTop: 10 }}>
+            <a className={`contact-btn call-btn ${tamClass}`} href={`tel:${teacherTel}`}>
+              <Phone size={14} aria-hidden="true" />
+              {t.tapCall}
+            </a>
+            {classTeacher.isMobile && (
+              <>
+                <a
+                  className={`contact-btn wa-btn ${tamClass}`}
+                  href={`https://wa.me/${teacherWa}?text=${encodedMsg}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MessageCircle size={14} aria-hidden="true" />
+                  {t.tapWhatsapp}
+                </a>
+                <a
+                  className={`contact-btn sms-btn ${tamClass}`}
+                  href={`sms:${teacherTel}?body=${encodedMsg}`}
+                >
+                  <Smartphone size={14} aria-hidden="true" />
+                  {t.tapSms}
+                </a>
+              </>
+            )}
+          </div>
         </div>
-        <div className="contact-actions" style={{ marginTop: 10 }}>
-          <a className={`contact-btn call-btn ${tamClass}`} href={`tel:${teacherTel}`}>
-            <Phone size={14} aria-hidden="true" />
-            {t.tapCall}
-          </a>
-          <a
-            className={`contact-btn wa-btn ${tamClass}`}
-            href={`https://wa.me/${teacherWa}?text=${encodedMsg}`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <MessageCircle size={14} aria-hidden="true" />
-            {t.tapWhatsapp}
-          </a>
-          <a
-            className={`contact-btn sms-btn ${tamClass}`}
-            href={`sms:${teacherTel}?body=${encodedMsg}`}
-          >
-            <Smartphone size={14} aria-hidden="true" />
-            {t.tapSms}
-          </a>
-        </div>
-      </div>
+      )}
 
       <div className="card">
         <h2 className={tamClass}>💬 {t.mgTitle}</h2>
@@ -129,8 +142,8 @@ export function MessagesView({
                   {msg.from === 'alert'
                     ? t.fromSys
                     : msg.from === 'teacher'
-                      ? `${t.fromT} · ${pickText(COLLEGE_DATA.subjects[msg.subjectIdx], lang)}`
-                      : `${t.you} · ${pickText(COLLEGE_DATA.subjects[msg.subjectIdx], lang)}`}{' '}
+                      ? `${t.fromT} · ${pickText(portalData.subjects[msg.subjectIdx] ?? portalData.subjects[0], lang)}`
+                      : `${t.you} · ${pickText(portalData.subjects[msg.subjectIdx] ?? portalData.subjects[0], lang)}`}{' '}
                   · {msg.date}
                 </div>
                 {msg.title && (
@@ -163,7 +176,7 @@ export function MessagesView({
             value={subjectIndex}
             onChange={(e) => setSubjectIndex(Number(e.target.value))}
           >
-            {COLLEGE_DATA.subjects.map((sub, i) => (
+            {portalData.subjects.map((sub, i) => (
               <option key={sub.code} value={i}>
                 {pickText(sub, lang)}
               </option>
@@ -193,13 +206,13 @@ export function MessagesView({
         <h2 className={tamClass}>🤝 {t.ptmInMsg}</h2>
         <div className={`kv ${tamClass}`} style={{ marginTop: 0 }}>
           <span>{t.ptmDateLabel}</span>
-          <b>{pickText(COLLEGE_DATA.ptmInfo.date, lang)}</b>
+          <b>{pickText(portalData.ptmInfo.date, lang)}</b>
           <span>{t.ptmTimeLabel}</span>
-          <b>{pickText(COLLEGE_DATA.ptmInfo.time, lang)}</b>
+          <b>{pickText(portalData.ptmInfo.time, lang)}</b>
           <span>{t.ptmTeacherLabel}</span>
-          <b>{pickText(COLLEGE_DATA.ptmInfo.teacher, lang)}</b>
+          <b>{pickText(portalData.ptmInfo.teacher, lang)}</b>
           <span>{t.ptmVenueLabel}</span>
-          <b>{pickText(COLLEGE_DATA.ptmInfo.venue, lang)}</b>
+          <b>{pickText(portalData.ptmInfo.venue, lang)}</b>
         </div>
       </div>
     </>

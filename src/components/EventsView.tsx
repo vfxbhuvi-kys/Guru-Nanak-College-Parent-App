@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { COLLEGE_DATA } from '../data/collegeData';
 import { TRANSLATIONS, pickText } from '../data/translations';
-import type { EventType, Lang } from '../types';
+import type { EventType, Lang, ParentPortalDataset } from '../types';
 
 interface EventsViewProps {
   lang: Lang;
+  portalData: ParentPortalDataset;
 }
 
 type FilterOption = 'all' | EventType;
 
-export function EventsView({ lang }: EventsViewProps) {
+export function EventsView({ lang, portalData }: EventsViewProps) {
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
   const [filter, setFilter] = useState<FilterOption>('all');
@@ -31,8 +31,8 @@ export function EventsView({ lang }: EventsViewProps) {
 
   const visibleEvents =
     filter === 'all'
-      ? COLLEGE_DATA.events
-      : COLLEGE_DATA.events.filter((ev) => ev.type === filter);
+      ? portalData.events
+      : portalData.events.filter((ev) => ev.type === filter);
 
   return (
     <>
@@ -41,13 +41,13 @@ export function EventsView({ lang }: EventsViewProps) {
 
         <div className={`kv ${tamClass}`} style={{ marginTop: 0 }}>
           <span>{t.ptmDateLabel}</span>
-          <b>{pickText(COLLEGE_DATA.ptmInfo.date, lang)}</b>
+          <b>{pickText(portalData.ptmInfo.date, lang)}</b>
           <span>{t.ptmTimeLabel}</span>
-          <b>{pickText(COLLEGE_DATA.ptmInfo.time, lang)}</b>
+          <b>{pickText(portalData.ptmInfo.time, lang)}</b>
           <span>{t.ptmTeacherLabel}</span>
-          <b>{pickText(COLLEGE_DATA.ptmInfo.teacher, lang)}</b>
+          <b>{pickText(portalData.ptmInfo.teacher, lang)}</b>
           <span>{t.ptmVenueLabel}</span>
-          <b>{pickText(COLLEGE_DATA.ptmInfo.venue, lang)}</b>
+          <b>{pickText(portalData.ptmInfo.venue, lang)}</b>
         </div>
 
         <div
@@ -61,7 +61,7 @@ export function EventsView({ lang }: EventsViewProps) {
       <div className="card">
         <h2 className={tamClass}>📝 {t.examTimetableTitle}</h2>
 
-        {COLLEGE_DATA.examTimetable.map((ex) => {
+        {portalData.examTimetable.map((ex) => {
           const [monthStr, dayStr] = ex.d.split(' ');
           const isArrear = ex.kind === 'arrear';
           return (

@@ -1,5 +1,5 @@
 import { COLLEGE_DATA } from '../data/collegeData';
-import type { SubjectRecord } from '../types';
+import type { LocalizedText, SubjectRecord } from '../types';
 
 export type DayStatus = 'present' | 'absent' | 'holiday' | 'future';
 
@@ -47,10 +47,12 @@ export function getAttendanceSummary(
 
 export function getDayStatus(
   dateKey: string,
-  absentMap: Record<string, number[]> = COLLEGE_DATA.absent
+  absentMap: Record<string, number[]> = COLLEGE_DATA.absent,
+  todayKey: string = COLLEGE_DATA.today,
+  holidaysMap: Record<string, LocalizedText> = COLLEGE_DATA.holidays
 ): DayStatus {
-  if (dateKey > COLLEGE_DATA.today) return 'future';
-  if(COLLEGE_DATA.holidays[dateKey]) return 'holiday';
+  if (dateKey > todayKey) return 'future';
+  if (holidaysMap[dateKey]) return 'holiday';
   const [y, m, d] = dateKey.split('-').map(Number);
   if (new Date(y, m - 1, d).getDay() === 0) return 'holiday';
   const monthKey = `${y}-${String(m).padStart(2, '0')}`;

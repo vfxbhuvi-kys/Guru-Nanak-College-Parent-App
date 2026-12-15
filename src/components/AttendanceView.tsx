@@ -1,8 +1,7 @@
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
-import { COLLEGE_DATA } from '../data/collegeData';
 import { MONTHS, TRANSLATIONS, WEEKDAYS, pickText } from '../data/translations';
-import type { Lang, OfflineSnapshot } from '../types';
+import type { Lang, OfflineSnapshot, ParentPortalDataset } from '../types';
 import {
   calcPct,
   getAbsentPeriodsForDay,
@@ -13,12 +12,17 @@ import {
 
 interface AttendanceViewProps {
   lang: Lang;
+  portalData: ParentPortalDataset;
   snapshot: OfflineSnapshot;
 }
 
 const AVAILABLE_MONTHS = ['2026-12', '2026-11'];
 
-export function AttendanceView({ lang, snapshot }: AttendanceViewProps) {
+export function AttendanceView({
+  lang,
+  portalData,
+  snapshot,
+}: AttendanceViewProps) {
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
   const summary = getAttendanceSummary(
@@ -31,7 +35,6 @@ export function AttendanceView({ lang, snapshot }: AttendanceViewProps) {
   const [calMonth, setCalMonth] = useState('2026-12');
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
-  // Build working days for the chosen month in the 5-period table
   const [selY, selM] = selectedMonth.split('-').map(Number);
   const daysInSelectedMonth = new Date(selY, selM, 0).getDate();
   const workingRows: Array<{
@@ -42,10 +45,15 @@ export function AttendanceView({ lang, snapshot }: AttendanceViewProps) {
 
   for (let d = 1; d <= daysInSelectedMonth; d++) {
     const dateKey = `${selY}-${String(selM).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const st = getDayStatus(dateKey, snapshot.absentDates);
+    const st = getDayStatus(
+      dateKey,
+      snapshot.absentDates,
+      portalData.today,
+      portalData.holidays
+    );
     if (st === 'future' || st === 'holiday') continue;
     const missed = getAbsentPeriodsForDay(dateKey, snapshot.absentPeriods);
-    const statuses = COLLEGE_DATA.periods.map((pDef) =>
+    const statuses = portalData.periods.map((pDef) =>
       missed.includes(pDef.period) ? 'A' : 'P'
     );
     const formattedDate = `${String(d).padStart(2, '0')}-${String(selM).padStart(2, '0')}-${selY}`;
@@ -56,11 +64,13 @@ export function AttendanceView({ lang, snapshot }: AttendanceViewProps) {
     });
   }
 
-  const periodTotals = COLLEGE_DATA.periods.map((_, idx) =>
-    workingRows.reduce((count, row) => count + (row.statuses[idx] === 'P' ? 1 : 0), 0)
+  const periodTotals = portalData.periods.map((_, idx) =>
+    workingRows.reduce(
+      (count, row) => count + (row.statuses[idx] === 'P' ? 1 : 0),
+      0
+    )
   );
 
-  // Calendar grid values
   const [year, month] = calMonth.split('-').map(Number);
   const firstWeekday = new Date(year, month - 1, 1).getDay();
   const daysInMonth = new Date(year, month, 0).getDate();
@@ -75,9 +85,14 @@ export function AttendanceView({ lang, snapshot }: AttendanceViewProps) {
 
   let dayDetailContent = <span className="muted">{t.tapDay}</span>;
   if (selectedDay) {
-    const st = getDayStatus(selectedDay, snapshot.absentDates);
+    const st = getDayStatus(
+      selectedDay,
+      snapshot.absentDates,
+      portalData.today,
+      portalData.holidays
+    );
     const [yy, mm, dd] = selectedDay.split('-').map(Number);
-    const holidayObj = COLLEGE_DATA.holidays[selectedDay];
+    const holidayObj = portalData.holidays[selectedDay];
     const label =
       st === 'holiday'
         ? holidayObj
@@ -119,12 +134,11 @@ export function AttendanceView({ lang, snapshot }: AttendanceViewProps) {
         </div>
         {summary.condonationDays > 0 && (
           <div className={`muted ${tamClass}`} style={{ marginTop: 6, fontSize: 12 }}>
-            {pickText(COLLEGE_DATA.attendance.condonationNote, lang)}
+            {pickText(portalData.attendance.condonationNote, lang)}
           </div>
         )}
       </div>
 
-      {/* 5-Period Attendance Table matching uploaded layout */}
       <div className="card period-table-card">
         <div className="month-select-box">
           <label htmlFor="att-month-select" className={`month-float-label ${tamClass}`}>
@@ -156,11 +170,9 @@ export function AttendanceView({ lang, snapshot }: AttendanceViewProps) {
             <thead>
               <tr>
                 <th>{t.dateCol}</th>
-                <th>P1</th>
-                <th>P2</th>
-                <th>P3</th>
-                <th>P4</th>
-                <th>P5</th>
+                {portalData.periods.map((pDef) => (
+                  <th key={pDef.period}>P{pDef.period}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -196,7 +208,7 @@ export function AttendanceView({ lang, snapshot }: AttendanceViewProps) {
         <div className={`period-key-box ${tamClass}`}>
           <div className="period-key-title">{t.periodLegendTitle}</div>
           <div className="period-key-grid">
-            {COLLEGE_DATA.periods.map((pDef) => (
+            {portalData.periods.map((pDef) => (
               <span key={pDef.period} className="period-key-item">
                 <b>P{pDef.period}:</b>{' '}
                 {pickText(snapshot.subjects[pDef.subjectIndex], lang)}
@@ -260,14 +272,19 @@ export function AttendanceView({ lang, snapshot }: AttendanceViewProps) {
           {Array.from({ length: daysInMonth }).map((_, idx) => {
             const d = idx + 1;
             const dateKey = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-            const st = getDayStatus(dateKey, snapshot.absentDates);
+            const st = getDayStatus(
+              dateKey,
+              snapshot.absentDates,
+              portalData.today,
+              portalData.holidays
+            );
             const clsMap = {
               present: 'p',
               absent: 'a',
               holiday: 'h',
               future: 'f',
             };
-            const isToday = dateKey === COLLEGE_DATA.today;
+            const isToday = dateKey === portalData.today;
             const isSelected = dateKey === selectedDay;
             return (
               <button

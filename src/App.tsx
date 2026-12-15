@@ -11,10 +11,12 @@ import { MarksView } from './components/MarksView';
 import { MessagesView } from './components/MessagesView';
 import { Toast } from './components/Toast';
 import { TRANSLATIONS } from './data/translations';
+import { parentDataSource } from './services/dataSource';
 import type {
   Lang,
   OfflineSnapshot,
   ParentAlert,
+  ParentPortalDataset,
   SentMessage,
   TabId,
   ThemeMode,
@@ -26,7 +28,11 @@ export function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => storage.getTheme());
   const [logged, setLogged] = useState<boolean>(() => storage.getLogged());
   const [phone, setPhone] = useState<string>(() => storage.getPhone());
+  const [regNo, setRegNo] = useState<string>(() => storage.getRegNo());
   const [photo, setPhoto] = useState<string | null>(() => storage.getPhoto());
+  const [portalData, setPortalData] = useState<ParentPortalDataset>(() =>
+    storage.getDataset()
+  );
   const [sentMessages, setSentMessages] = useState<SentMessage[]>(() =>
     storage.getSentMessages()
   );
@@ -78,22 +84,43 @@ export function App() {
     };
   }, []);
 
-  // Automatically cache latest marks & attendance and flush queued messages when online
+  // Fetch latest dataset from active data source (prototype or external DB)
+  // and keep offline cache + queued outbox synchronized when online.
   useEffect(() => {
-    if (!isOffline) {
-      const fresh = buildSnapshot();
-      setSnapshot(fresh);
-      storage.setSnapshot(fresh);
+    if (isOffline || !logged) return;
 
-      setSentMessages((prev) => {
-        if (!prev.some((m) => m.queuedOffline)) return prev;
-        const flushed = prev.map((m) => ({ ...m, queuedOffline: false }));
-        storage.setSentMessages(flushed);
-        showToast(t.syncedOutboxToast);
-        return flushed;
+    let cancelled = false;
+
+    parentDataSource
+      .fetchPortalData(regNo)
+      .then((freshData) => {
+        if (cancelled) return;
+        setPortalData(freshData);
+        storage.setDataset(freshData);
+        const freshSnap = buildSnapshot(freshData);
+        setSnapshot(freshSnap);
+        storage.setSnapshot(freshSnap);
+      })
+      .catch(() => {
+        // Keep last cached dataset & snapshot intact if remote fetch fails
       });
-    }
-  }, [isOffline]);
+
+    setSentMessages((prev) => {
+      const queued = prev.filter((m) => m.queuedOffline);
+      if (queued.length === 0) return prev;
+      queued.forEach((m) => {
+        parentDataSource.sendMessage(regNo, m.s, m.m).catch(() => undefined);
+      });
+      const flushed = prev.map((m) => ({ ...m, queuedOffline: false }));
+      storage.setSentMessages(flushed);
+      showToast(t.syncedOutboxToast);
+      return flushed;
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOffline, logged, regNo]);
 
   function showToast(msg: string) {
     setToastMsg(msg);
@@ -112,15 +139,14 @@ export function App() {
     setTheme(next);
   }
 
-  function handleLoginSuccess(verifiedPhone: string) {
+  function handleLoginSuccess(verifiedPhone: string, verifiedReg: string) {
     setPhone(verifiedPhone);
     storage.setPhone(verifiedPhone);
+    setRegNo(verifiedReg);
+    storage.setRegNo(verifiedReg);
     setLogged(true);
     storage.setLogged(true);
     setActiveTab('home');
-    const fresh = buildSnapshot();
-    setSnapshot(fresh);
-    storage.setSnapshot(fresh);
   }
 
   function handleLogout() {
@@ -149,6 +175,10 @@ export function App() {
     ];
     setSentMessages(next);
     storage.setSentMessages(next);
+
+    if (!isOffline) {
+      parentDataSource.sendMessage(regNo, subjectIndex, text).catch(() => undefined);
+    }
   }
 
   function handleDismissResultBanner() {
@@ -180,6 +210,7 @@ export function App() {
       <div className="app">
         <Header
           lang={lang}
+          collegeName={portalData.college}
           onChangeLang={setLang}
           theme={theme}
           onCycleTheme={handleCycleTheme}
@@ -203,6 +234,9 @@ export function App() {
             <LoginView
               lang={lang}
               initialPhone={phone}
+              onVerifyRegister={(regInput, phoneInput) =>
+                parentDataSource.verifyStudentRegister(regInput, phoneInput)
+              }
               onSuccess={handleLoginSuccess}
             />
           ) : (
@@ -220,6 +254,7 @@ export function App() {
                 <HomeView
                   lang={lang}
                   photo={photo}
+                  portalData={portalData}
                   snapshot={snapshot}
                   showResultBanner={showResultBanner}
                   onDismissResultBanner={handleDismissResultBanner}
@@ -228,16 +263,27 @@ export function App() {
                 />
               )}
               {activeTab === 'marks' && (
-                <MarksView lang={lang} snapshot={snapshot} />
+                <MarksView
+                  lang={lang}
+                  portalData={portalData}
+                  snapshot={snapshot}
+                />
               )}
               {activeTab === 'att' && (
-                <AttendanceView lang={lang} snapshot={snapshot} />
+                <AttendanceView
+                  lang={lang}
+                  portalData={portalData}
+                  snapshot={snapshot}
+                />
               )}
-              {activeTab === 'events' && <EventsView lang={lang} />}
+              {activeTab === 'events' && (
+                <EventsView lang={lang} portalData={portalData} />
+              )}
               {activeTab === 'msg' && (
                 <MessagesView
                   lang={lang}
                   isOffline={isOffline}
+                  portalData={portalData}
                   alerts={alerts}
                   sentMessages={sentMessages}
                   onSendMessage={handleSendMessage}

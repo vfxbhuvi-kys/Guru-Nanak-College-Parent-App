@@ -1,15 +1,20 @@
 import { useState, type FormEvent } from 'react';
-import { COLLEGE_DATA } from '../data/collegeData';
 import { TRANSLATIONS } from '../data/translations';
 import type { AuthStep, Lang } from '../types';
 
 interface LoginViewProps {
   lang: Lang;
   initialPhone: string;
-  onSuccess: (phone: string) => void;
+  onVerifyRegister: (regNo: string, phone: string) => Promise<boolean>;
+  onSuccess: (phone: string, regNo: string) => void;
 }
 
-export function LoginView({ lang, initialPhone, onSuccess }: LoginViewProps) {
+export function LoginView({
+  lang,
+  initialPhone,
+  onVerifyRegister,
+  onSuccess,
+}: LoginViewProps) {
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
 
@@ -18,6 +23,7 @@ export function LoginView({ lang, initialPhone, onSuccess }: LoginViewProps) {
   const [otp, setOtp] = useState('');
   const [reg, setReg] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const stepNum = step === 'phone' ? 1 : step === 'otp' ? 2 : 3;
   const stepLabel = [t.step1, t.step2, t.step3][stepNum - 1];
@@ -43,14 +49,25 @@ export function LoginView({ lang, initialPhone, onSuccess }: LoginViewProps) {
     setStep('reg');
   }
 
-  function handleRegSubmit(e: FormEvent) {
+  async function handleRegSubmit(e: FormEvent) {
     e.preventDefault();
-    if (reg.trim().toUpperCase() !== COLLEGE_DATA.student.reg) {
+    const normalizedReg = reg.trim().toUpperCase();
+    if (!normalizedReg) {
       setError(t.wrongReg);
       return;
     }
-    setError('');
-    onSuccess(phone.trim());
+    setSubmitting(true);
+    try {
+      const ok = await onVerifyRegister(normalizedReg, phone.trim());
+      if (!ok) {
+        setError(t.wrongReg);
+        return;
+      }
+      setError('');
+      onSuccess(phone.trim(), normalizedReg);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -150,7 +167,7 @@ export function LoginView({ lang, initialPhone, onSuccess }: LoginViewProps) {
               >
                 {t.back}
               </button>
-              <button className="btn" type="submit">
+              <button className="btn" type="submit" disabled={submitting}>
                 {t.verify}
               </button>
             </div>

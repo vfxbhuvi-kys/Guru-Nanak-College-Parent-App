@@ -1,10 +1,10 @@
 import { Bell, Monitor, Moon, Sun } from 'lucide-react';
-import { COLLEGE_DATA } from '../data/collegeData';
 import { TRANSLATIONS, pickText } from '../data/translations';
-import type { Lang, ThemeMode } from '../types';
+import type { Lang, LocalizedText, ThemeMode } from '../types';
 
 interface HeaderProps {
   lang: Lang;
+  collegeName: LocalizedText;
   onChangeLang: (lang: Lang) => void;
   theme: ThemeMode;
   onCycleTheme: () => void;
@@ -15,6 +15,7 @@ interface HeaderProps {
 
 export function Header({
   lang,
+  collegeName,
   onChangeLang,
   theme,
   onCycleTheme,
@@ -42,7 +43,7 @@ export function Header({
             GN
           </div>
           <div className={`clg ${tamClass}`}>
-            {pickText(COLLEGE_DATA.college, lang)}
+            {pickText(collegeName, lang)}
             <small>{t.collegeTag}</small>
           </div>
         </div>
