@@ -81,7 +81,11 @@ export function HomeView({
                 <Sparkles size={16} aria-hidden="true" />
                 {t.resultBannerTitle}
               </div>
-              <div className="result-banner-sub">{t.resultBannerSub}</div>
+              <div className="result-banner-sub">
+                {latestSem
+                  ? t.resultBannerSub(latestSem.sem, latestSem.sgpa, latestSem.cgpa)
+                  : ''}
+              </div>
             </div>
           </div>
           <div className="result-banner-actions">
@@ -290,7 +294,13 @@ export function HomeView({
         {portalData.contacts.map((c) => {
           const telDigits = c.phone.replace(/\s+/g, '');
           const waDigits = c.phone.replace(/\D/g, '');
-          const encodedMsg = encodeURIComponent(t.waGreeting);
+          const encodedMsg = encodeURIComponent(
+            t.waGreeting(
+              pickText(st.name, lang),
+              st.reg,
+              pickText(st.year, lang)
+            )
+          );
           return (
             <div key={c.phone} className="contact-row">
               <div className="row">

@@ -1,4 +1,5 @@
 import { COLLEGE_DATA } from '../data/collegeData';
+import { SAMPLE_DATASET_BY_REG } from '../data/sampleStudents';
 import type {
   ExternalDbPayload,
   ParentDataSource,
@@ -7,15 +8,17 @@ import type {
 import { mapExternalPayloadToDataset } from './mappers';
 
 /**
- * Built-in prototype data source (keeps the local demo 100% functional
- * without requiring a backend database).
+ * Built-in prototype data source supporting 5 sample student accounts
+ * across different years, departments, subjects, and parent perspectives.
  */
 export const prototypeDataSource: ParentDataSource = {
   async verifyStudentRegister(regNo: string) {
-    return regNo.trim().toUpperCase() === COLLEGE_DATA.student.reg;
+    const key = regNo.trim().toUpperCase();
+    return Boolean(SAMPLE_DATASET_BY_REG[key]);
   },
-  async fetchPortalData() {
-    return COLLEGE_DATA;
+  async fetchPortalData(regNo: string) {
+    const key = regNo.trim().toUpperCase();
+    return SAMPLE_DATASET_BY_REG[key] ?? COLLEGE_DATA;
   },
   async sendMessage() {
     // Persisted locally by storage.setSentMessages in prototype mode
@@ -24,10 +27,6 @@ export const prototypeDataSource: ParentDataSource = {
 
 /**
  * Adapter for connecting an external database / backend API in the future.
- * Expects REST endpoints:
- *   POST /api/auth/verify-student   { regNo, phone } -> { valid: boolean }
- *   GET  /api/students/:regNo/portal                   -> ExternalDbPayload
- *   POST /api/students/:regNo/messages                 -> { subjectIndex, text }
  */
 export function createApiDataSource(baseUrl: string): ParentDataSource {
   const cleanBase = baseUrl.replace(/\/+$/, '');

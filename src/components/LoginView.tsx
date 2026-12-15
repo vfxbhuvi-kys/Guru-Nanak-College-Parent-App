@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { TRANSLATIONS } from '../data/translations';
+import { SAMPLE_ACCOUNTS } from '../data/sampleStudents';
+import { TRANSLATIONS, pickText } from '../data/translations';
 import type { AuthStep, Lang } from '../types';
 
 interface LoginViewProps {
@@ -68,6 +69,10 @@ export function LoginView({
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function handleQuickPreview(samplePhone: string, sampleReg: string) {
+    onSuccess(samplePhone, sampleReg);
   }
 
   return (
@@ -173,6 +178,41 @@ export function LoginView({
             </div>
           </form>
         )}
+      </div>
+
+      <div className="card sample-login-card">
+        <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 4 }}>
+          {t.sampleAccountsTitle}
+        </div>
+        <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
+          {t.sampleAccountsHint}
+        </div>
+
+        <div className="sample-account-list">
+          {SAMPLE_ACCOUNTS.map((acc) => (
+            <div key={acc.reg} className="sample-account-row">
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 800, fontSize: 14 }}>
+                  {pickText(acc.dataset.student.name, lang)}{' '}
+                  <span className="sample-reg-pill">{acc.reg}</span>
+                </div>
+                <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                  {pickText(acc.perspective, lang)}
+                </div>
+                <div className="muted" style={{ fontSize: 11, marginTop: 1 }}>
+                  {acc.phone} · OTP: {acc.otp}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="sample-preview-btn"
+                onClick={() => handleQuickPreview(acc.phone, acc.reg)}
+              >
+                {t.useSample}
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

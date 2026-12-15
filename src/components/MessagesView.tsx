@@ -37,7 +37,13 @@ export function MessagesView({
     portalData.contacts.find((c) => c.isMobile) ?? portalData.contacts[0];
   const teacherTel = classTeacher ? classTeacher.phone.replace(/\s+/g, '') : '';
   const teacherWa = classTeacher ? classTeacher.phone.replace(/\D/g, '') : '';
-  const encodedMsg = encodeURIComponent(t.waGreeting);
+  const encodedMsg = encodeURIComponent(
+    t.waGreeting(
+      pickText(portalData.student.name, lang),
+      portalData.student.reg,
+      pickText(portalData.student.year, lang)
+    )
+  );
 
   const autoAlerts = alerts.filter(
     (a) => a.kind === 'absent' || a.kind === 'result'

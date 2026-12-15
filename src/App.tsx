@@ -139,7 +139,7 @@ export function App() {
     setTheme(next);
   }
 
-  function handleLoginSuccess(verifiedPhone: string, verifiedReg: string) {
+  async function handleLoginSuccess(verifiedPhone: string, verifiedReg: string) {
     setPhone(verifiedPhone);
     storage.setPhone(verifiedPhone);
     setRegNo(verifiedReg);
@@ -147,6 +147,21 @@ export function App() {
     setLogged(true);
     storage.setLogged(true);
     setActiveTab('home');
+
+    try {
+      const freshData = await parentDataSource.fetchPortalData(verifiedReg);
+      setPortalData(freshData);
+      storage.setDataset(freshData);
+      const freshSnap = buildSnapshot(freshData);
+      setSnapshot(freshSnap);
+      storage.setSnapshot(freshSnap);
+      setAlerts(freshData.initialAlerts);
+      storage.setAlerts(freshData.initialAlerts);
+      setShowResultBanner(true);
+      storage.setResultBanner(true);
+    } catch {
+      // Keep cached data if fetch fails
+    }
   }
 
   function handleLogout() {
