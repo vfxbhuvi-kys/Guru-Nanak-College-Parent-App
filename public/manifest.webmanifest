@@ -1,0 +1,17 @@
+{
+  "name": "Guru Nanak College · Parent App",
+  "short_name": "GNC Parent",
+  "description": "Parent portal for student marks, 5-period attendance, arrears, events, and PTM in English and Tamil.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f7f5",
+  "theme_color": "#064e3b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
