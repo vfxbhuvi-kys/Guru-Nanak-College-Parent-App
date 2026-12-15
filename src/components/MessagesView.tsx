@@ -1,32 +1,21 @@
 import { useState, type FormEvent } from 'react';
 import { COLLEGE_DATA } from '../data/collegeData';
 import { TRANSLATIONS, pickText } from '../data/translations';
-import type { Lang, ParentAlert, PtmChoice, SentMessage } from '../types';
+import type { Lang, ParentAlert, SentMessage } from '../types';
 
 interface MessagesViewProps {
   lang: Lang;
   isOffline: boolean;
   alerts: ParentAlert[];
-  ptmChoice: PtmChoice | null;
   sentMessages: SentMessage[];
   onSendMessage: (subjectIndex: number, text: string) => void;
   onNotify: (msg: string) => void;
-}
-
-function formatTime12(time24: string): string {
-  const [hStr, mStr] = time24.split(':');
-  const h = Number(hStr);
-  if (Number.isNaN(h)) return time24;
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${mStr || '00'} ${suffix}`;
 }
 
 export function MessagesView({
   lang,
   isOffline,
   alerts,
-  ptmChoice,
   sentMessages,
   onSendMessage,
   onNotify,
@@ -70,10 +59,6 @@ export function MessagesView({
       queuedOffline: Boolean(m.queuedOffline),
     })),
   ];
-
-  const savedDateObj = ptmChoice
-    ? COLLEGE_DATA.ptmInfo.dates.find((d) => d.value === ptmChoice.date)
-    : undefined;
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -171,29 +156,15 @@ export function MessagesView({
       <div className="card">
         <h2 className={tamClass}>🤝 {t.ptmInMsg}</h2>
         <div className={`kv ${tamClass}`} style={{ marginTop: 0 }}>
-          <span>{t.ptmWhenLabel}</span>
-          <b>{pickText(COLLEGE_DATA.ptmInfo.dateRange, lang)}</b>
+          <span>{t.ptmDateLabel}</span>
+          <b>{pickText(COLLEGE_DATA.ptmInfo.date, lang)}</b>
+          <span>{t.ptmTimeLabel}</span>
+          <b>{pickText(COLLEGE_DATA.ptmInfo.time, lang)}</b>
+          <span>{t.ptmTeacherLabel}</span>
+          <b>{pickText(COLLEGE_DATA.ptmInfo.teacher, lang)}</b>
           <span>{t.ptmVenueLabel}</span>
           <b>{pickText(COLLEGE_DATA.ptmInfo.venue, lang)}</b>
         </div>
-        {ptmChoice && (
-          <div
-            className={`note-box ${tamClass}`}
-            style={{
-              marginTop: 10,
-              marginBottom: 0,
-              background: 'var(--okbg)',
-              color: 'var(--ok)',
-              fontWeight: 700,
-            }}
-          >
-            ✓{' '}
-            {t.ptmConfirmed(
-              savedDateObj ? pickText(savedDateObj, lang) : ptmChoice.date,
-              formatTime12(ptmChoice.time)
-            )}
-          </div>
-        )}
       </div>
     </>
   );

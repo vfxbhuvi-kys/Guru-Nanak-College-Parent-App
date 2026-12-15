@@ -266,18 +266,22 @@ export const COLLEGE_DATA = {
     { d: 'Jan 26', en: 'Cultural fest "Thiruvizha"', ta: 'கலைத் திருவிழா "திருவிழா"', type: 'cult' },
   ] satisfies CollegeEvent[],
   ptmInfo: {
-    dateRange: {
-      en: 'Dec 18 – Dec 19, 2026 · 9:30 AM to 3:30 PM',
-      ta: 'டிச 18 – டிச 19, 2026 · காலை 9:30 முதல் மாலை 3:30 வரை',
+    date: {
+      en: 'Friday, Dec 18, 2026',
+      ta: 'வெள்ளி, டிசம்பர் 18, 2026',
+    } satisfies LocalizedText,
+    time: {
+      en: '1:00 PM – 3:00 PM',
+      ta: 'மதியம் 1:00 – 3:00 மணி',
+    } satisfies LocalizedText,
+    teacher: {
+      en: 'Mrs. Kavitha (Class Teacher)',
+      ta: 'திருமதி கவிதா (வகுப்பு ஆசிரியர்)',
     } satisfies LocalizedText,
     venue: {
       en: 'Computer Science Block · Room 204',
       ta: 'கணினி அறிவியல் கட்டிடம் · அறை 204',
     } satisfies LocalizedText,
-    dates: [
-      { value: '2026-12-18', en: 'Friday, Dec 18, 2026', ta: 'வெள்ளி, டிச 18, 2026' },
-      { value: '2026-12-19', en: 'Saturday, Dec 19, 2026', ta: 'சனி, டிச 19, 2026' },
-    ],
   },
   contacts: [
     {

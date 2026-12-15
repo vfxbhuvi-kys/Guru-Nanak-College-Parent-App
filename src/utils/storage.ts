@@ -3,7 +3,6 @@ import type {
   Lang,
   OfflineSnapshot,
   ParentAlert,
-  PtmChoice,
   SentMessage,
   ThemeMode,
 } from '../types';
@@ -18,7 +17,6 @@ const KEYS = {
   alerts: 'gnc_alerts_v3',
   snapshot: 'gnc_offline_snapshot_v3',
   resultBanner: 'gnc_result_banner',
-  ptmChoice: 'gnc_ptm_choice',
 } as const;
 
 function safeGet<T>(key: string, fallback: T): T {
@@ -83,7 +81,4 @@ export const storage = {
 
   getResultBanner: (): boolean => safeGet<boolean>(KEYS.resultBanner, true),
   setResultBanner: (val: boolean) => safeSet(KEYS.resultBanner, val),
-
-  getPtmChoice: (): PtmChoice | null => safeGet<PtmChoice | null>(KEYS.ptmChoice, null),
-  setPtmChoice: (choice: PtmChoice | null) => safeSet(KEYS.ptmChoice, choice),
 };

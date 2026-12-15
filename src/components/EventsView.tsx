@@ -1,39 +1,18 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { COLLEGE_DATA } from '../data/collegeData';
 import { TRANSLATIONS, pickText } from '../data/translations';
-import type { EventType, Lang, PtmChoice } from '../types';
+import type { EventType, Lang } from '../types';
 
 interface EventsViewProps {
   lang: Lang;
-  ptmChoice: PtmChoice | null;
-  onSavePtmChoice: (choice: PtmChoice) => void;
-  onNotify: (msg: string) => void;
 }
 
 type FilterOption = 'all' | EventType;
 
-function formatTime12(time24: string): string {
-  const [hStr, mStr] = time24.split(':');
-  const h = Number(hStr);
-  if (Number.isNaN(h)) return time24;
-  const suffix = h >= 12 ? 'PM' : 'AM';
-  const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${mStr || '00'} ${suffix}`;
-}
-
-export function EventsView({
-  lang,
-  ptmChoice,
-  onSavePtmChoice,
-  onNotify,
-}: EventsViewProps) {
+export function EventsView({ lang }: EventsViewProps) {
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
   const [filter, setFilter] = useState<FilterOption>('all');
-  const [chosenDate, setChosenDate] = useState(
-    ptmChoice?.date || COLLEGE_DATA.ptmInfo.dates[0].value
-  );
-  const [chosenTime, setChosenTime] = useState(ptmChoice?.time || '10:30');
 
   const typeLabel: Record<EventType, string> = {
     exam: t.exam,
@@ -55,91 +34,25 @@ export function EventsView({
       ? COLLEGE_DATA.events
       : COLLEGE_DATA.events.filter((ev) => ev.type === filter);
 
-  function handleSavePtm(e: FormEvent) {
-    e.preventDefault();
-    onSavePtmChoice({ date: chosenDate, time: chosenTime });
-    onNotify(t.ptmSavedToast);
-  }
-
-  const savedDateObj = ptmChoice
-    ? COLLEGE_DATA.ptmInfo.dates.find((d) => d.value === ptmChoice.date)
-    : undefined;
-
   return (
     <>
       <div className="card">
         <h2 className={tamClass}>🤝 {t.ptmTitle}</h2>
 
-        <div className={`kv ${tamClass}`} style={{ marginTop: 0, marginBottom: 12 }}>
-          <span>{t.ptmWhenLabel}</span>
-          <b>{pickText(COLLEGE_DATA.ptmInfo.dateRange, lang)}</b>
+        <div className={`kv ${tamClass}`} style={{ marginTop: 0 }}>
+          <span>{t.ptmDateLabel}</span>
+          <b>{pickText(COLLEGE_DATA.ptmInfo.date, lang)}</b>
+          <span>{t.ptmTimeLabel}</span>
+          <b>{pickText(COLLEGE_DATA.ptmInfo.time, lang)}</b>
+          <span>{t.ptmTeacherLabel}</span>
+          <b>{pickText(COLLEGE_DATA.ptmInfo.teacher, lang)}</b>
           <span>{t.ptmVenueLabel}</span>
           <b>{pickText(COLLEGE_DATA.ptmInfo.venue, lang)}</b>
         </div>
 
-        <form onSubmit={handleSavePtm}>
-          <div
-            className={tamClass}
-            style={{ fontWeight: 800, fontSize: 14, marginBottom: 4 }}
-          >
-            {t.ptmChooseTitle}
-          </div>
-
-          <label htmlFor="ptm-date" className={`field-label ${tamClass}`}>
-            {t.ptmChooseDate}
-          </label>
-          <select
-            id="ptm-date"
-            value={chosenDate}
-            onChange={(e) => setChosenDate(e.target.value)}
-            className={tamClass}
-          >
-            {COLLEGE_DATA.ptmInfo.dates.map((d) => (
-              <option key={d.value} value={d.value}>
-                {pickText(d, lang)}
-              </option>
-            ))}
-          </select>
-
-          <label htmlFor="ptm-time" className={`field-label ${tamClass}`}>
-            {t.ptmChooseTime}
-          </label>
-          <input
-            id="ptm-time"
-            type="time"
-            value={chosenTime}
-            onChange={(e) => setChosenTime(e.target.value)}
-          />
-
-          <div style={{ marginTop: 12 }}>
-            <button type="submit" className={`btn ${tamClass}`}>
-              {t.ptmSaveBtn}
-            </button>
-          </div>
-        </form>
-
-        {ptmChoice && (
-          <div
-            className={`note-box ${tamClass}`}
-            style={{
-              marginTop: 12,
-              marginBottom: 0,
-              background: 'var(--okbg)',
-              color: 'var(--ok)',
-              fontWeight: 700,
-            }}
-          >
-            ✓{' '}
-            {t.ptmConfirmed(
-              savedDateObj ? pickText(savedDateObj, lang) : ptmChoice.date,
-              formatTime12(ptmChoice.time)
-            )}
-          </div>
-        )}
-
         <div
           className={`note-box info ${tamClass}`}
-          style={{ marginTop: 10, marginBottom: 0 }}
+          style={{ marginTop: 12, marginBottom: 0 }}
         >
           {t.ptmNote}
         </div>

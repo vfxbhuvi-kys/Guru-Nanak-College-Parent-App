@@ -218,9 +218,7 @@ export function AttendanceView({ lang, snapshot }: AttendanceViewProps) {
                 <span className={tamClass} style={{ fontWeight: 700 }}>
                   {pickText(sub, lang)}
                 </span>
-                <span className={`pill ${tier}`}>
-                  {sub.att[0]}/{sub.att[1]} · {p}%
-                </span>
+                <span className={`pill ${tier}`}>{p}%</span>
               </div>
               <div className={`bar ${tier === 'good' ? '' : tier}`}>
                 <div style={{ width: `${p}%` }} />

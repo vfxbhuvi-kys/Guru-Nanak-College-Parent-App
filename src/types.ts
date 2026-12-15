@@ -75,9 +75,11 @@ export interface CollegeEvent {
   type: EventType;
 }
 
-export interface PtmChoice {
-  date: string;
-  time: string;
+export interface PtmSchedule {
+  date: LocalizedText;
+  time: LocalizedText;
+  teacher: LocalizedText;
+  venue: LocalizedText;
 }
 
 export interface StaffContact {

@@ -15,7 +15,6 @@ import type {
   Lang,
   OfflineSnapshot,
   ParentAlert,
-  PtmChoice,
   SentMessage,
   TabId,
   ThemeMode,
@@ -34,9 +33,6 @@ export function App() {
   const [alerts, setAlerts] = useState<ParentAlert[]>(() => storage.getAlerts());
   const [showResultBanner, setShowResultBanner] = useState<boolean>(() =>
     storage.getResultBanner()
-  );
-  const [ptmChoice, setPtmChoice] = useState<PtmChoice | null>(() =>
-    storage.getPtmChoice()
   );
   const [snapshot, setSnapshot] = useState<OfflineSnapshot>(() =>
     storage.getSnapshot()
@@ -155,11 +151,6 @@ export function App() {
     storage.setSentMessages(next);
   }
 
-  function handleSavePtmChoice(choice: PtmChoice) {
-    setPtmChoice(choice);
-    storage.setPtmChoice(choice);
-  }
-
   function handleDismissResultBanner() {
     setShowResultBanner(false);
     storage.setResultBanner(false);
@@ -242,20 +233,12 @@ export function App() {
               {activeTab === 'att' && (
                 <AttendanceView lang={lang} snapshot={snapshot} />
               )}
-              {activeTab === 'events' && (
-                <EventsView
-                  lang={lang}
-                  ptmChoice={ptmChoice}
-                  onSavePtmChoice={handleSavePtmChoice}
-                  onNotify={showToast}
-                />
-              )}
+              {activeTab === 'events' && <EventsView lang={lang} />}
               {activeTab === 'msg' && (
                 <MessagesView
                   lang={lang}
                   isOffline={isOffline}
                   alerts={alerts}
-                  ptmChoice={ptmChoice}
                   sentMessages={sentMessages}
                   onSendMessage={handleSendMessage}
                   onNotify={showToast}

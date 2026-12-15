@@ -33,23 +33,25 @@ export function BottomNav({
   ];
 
   return (
-    <nav className={`bottom-nav ${tamClass}`} aria-label="Main">
-      {navItems.map((item) => {
-        const Icon = item.icon;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            className={activeTab === item.id ? 'on' : ''}
-            onClick={() => onSelectTab(item.id)}
-            aria-current={activeTab === item.id ? 'page' : undefined}
-          >
-            {item.dot && <span className="nav-dot" aria-hidden="true" />}
-            <Icon size={19} aria-hidden="true" />
-            <span>{item.label}</span>
-          </button>
-        );
-      })}
-    </nav>
+    <div className="bottom-nav-wrap">
+      <nav className={`bottom-nav ${tamClass}`} aria-label="Main">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={activeTab === item.id ? 'on' : ''}
+              onClick={() => onSelectTab(item.id)}
+              aria-current={activeTab === item.id ? 'page' : undefined}
+            >
+              {item.dot && <span className="nav-dot" aria-hidden="true" />}
+              <Icon size={19} aria-hidden="true" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
