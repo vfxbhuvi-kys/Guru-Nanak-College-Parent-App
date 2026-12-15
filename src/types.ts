@@ -86,6 +86,18 @@ export interface StaffContact {
   role: LocalizedText;
   name: LocalizedText;
   phone: string;
+  isMobile: boolean;
+}
+
+export interface ExamScheduleItem {
+  id: string;
+  d: string;
+  session: LocalizedText;
+  code: string;
+  subject: LocalizedText;
+  kind: 'semester' | 'arrear';
+  hall: LocalizedText;
+  seat: string;
 }
 
 export interface TeacherFeedback {

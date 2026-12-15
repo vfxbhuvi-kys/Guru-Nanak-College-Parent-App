@@ -3,7 +3,10 @@ import {
   CalendarCheck,
   CalendarDays,
   Camera,
+  MessageCircle,
   MessageSquare,
+  Phone,
+  Smartphone,
   Sparkles,
 } from 'lucide-react';
 import type { ChangeEvent } from 'react';
@@ -278,28 +281,51 @@ export function HomeView({
 
       <div className="card">
         <h2 className={tamClass}>☎️ {t.contacts}</h2>
-        {COLLEGE_DATA.contacts.map((c) => (
-          <a
-            key={c.phone}
-            className="call"
-            href={`tel:${c.phone.replace(/\s/g, '')}`}
-          >
-            <div>
-              <div style={{ fontWeight: 700 }} className={tamClass}>
-                {pickText(c.role, lang)}
+        {COLLEGE_DATA.contacts.map((c) => {
+          const telDigits = c.phone.replace(/\s+/g, '');
+          const waDigits = c.phone.replace(/\D/g, '');
+          const encodedMsg = encodeURIComponent(t.waGreeting);
+          return (
+            <div key={c.phone} className="contact-row">
+              <div className="row">
+                <div>
+                  <div style={{ fontWeight: 700 }} className={tamClass}>
+                    {pickText(c.role, lang)}
+                  </div>
+                  <div className={`muted ${tamClass}`}>
+                    {pickText(c.name, lang)} · <span className="ph-inline">{c.phone}</span>
+                  </div>
+                </div>
               </div>
-              <div className={`muted ${tamClass}`}>
-                {pickText(c.name, lang)}
+              <div className="contact-actions">
+                <a className={`contact-btn call-btn ${tamClass}`} href={`tel:${telDigits}`}>
+                  <Phone size={14} aria-hidden="true" />
+                  {t.tapCall}
+                </a>
+                {c.isMobile && (
+                  <>
+                    <a
+                      className={`contact-btn wa-btn ${tamClass}`}
+                      href={`https://wa.me/${waDigits}?text=${encodedMsg}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <MessageCircle size={14} aria-hidden="true" />
+                      {t.tapWhatsapp}
+                    </a>
+                    <a
+                      className={`contact-btn sms-btn ${tamClass}`}
+                      href={`sms:${telDigits}?body=${encodedMsg}`}
+                    >
+                      <Smartphone size={14} aria-hidden="true" />
+                      {t.tapSms}
+                    </a>
+                  </>
+                )}
               </div>
             </div>
-            <div style={{ textAlign: 'right' }}>
-              <div className="ph">{c.phone}</div>
-              <div className="muted" style={{ fontSize: 12 }}>
-                {t.tapCall}
-              </div>
-            </div>
-          </a>
-        ))}
+          );
+        })}
       </div>
     </>
   );

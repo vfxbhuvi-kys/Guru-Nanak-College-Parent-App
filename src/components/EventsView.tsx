@@ -59,6 +59,46 @@ export function EventsView({ lang }: EventsViewProps) {
       </div>
 
       <div className="card">
+        <h2 className={tamClass}>📝 {t.examTimetableTitle}</h2>
+
+        {COLLEGE_DATA.examTimetable.map((ex) => {
+          const [monthStr, dayStr] = ex.d.split(' ');
+          const isArrear = ex.kind === 'arrear';
+          return (
+            <div key={ex.id} className="ev exam-row">
+              <div className="date">
+                {monthStr}
+                <b>{dayStr}</b>
+              </div>
+              <div className={`t ${tamClass}`}>
+                <div className="row" style={{ gap: 6, marginBottom: 3 }}>
+                  <span style={{ fontWeight: 800 }}>
+                    {ex.code} · {pickText(ex.subject, lang)}
+                  </span>
+                  <span className={`pill ${isArrear ? 'low' : 'good'}`}>
+                    {isArrear ? t.arrearExamTag : t.semExamTag}
+                  </span>
+                </div>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  {pickText(ex.session, lang)}
+                </div>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  {pickText(ex.hall, lang)} · {t.seatLabel} <b>{ex.seat}</b>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+        <div
+          className={`note-box info ${tamClass}`}
+          style={{ marginTop: 12, marginBottom: 0 }}
+        >
+          {t.examTimetableNote}
+        </div>
+      </div>
+
+      <div className="card">
         <h2 className={tamClass}>📅 {t.eTitle}</h2>
         <div className="filter-row">
           {filters.map(([key, label]) => (

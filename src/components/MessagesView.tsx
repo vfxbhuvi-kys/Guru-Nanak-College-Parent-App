@@ -1,3 +1,4 @@
+import { MessageCircle, Phone, Smartphone } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { COLLEGE_DATA } from '../data/collegeData';
 import { TRANSLATIONS, pickText } from '../data/translations';
@@ -25,6 +26,11 @@ export function MessagesView({
 
   const [subjectIndex, setSubjectIndex] = useState(0);
   const [draft, setDraft] = useState('');
+
+  const classTeacher = COLLEGE_DATA.contacts[1];
+  const teacherTel = classTeacher.phone.replace(/\s+/g, '');
+  const teacherWa = classTeacher.phone.replace(/\D/g, '');
+  const encodedMsg = encodeURIComponent(t.waGreeting);
 
   const autoAlerts = alerts.filter(
     (a) => a.kind === 'absent' || a.kind === 'result'
@@ -74,6 +80,36 @@ export function MessagesView({
 
   return (
     <>
+      <div className="card">
+        <h2 className={tamClass}>☎️ {t.quickSupport}</h2>
+        <div className={tamClass} style={{ fontWeight: 700 }}>
+          {pickText(classTeacher.name, lang)} ·{' '}
+          <span className="muted">{classTeacher.phone}</span>
+        </div>
+        <div className="contact-actions" style={{ marginTop: 10 }}>
+          <a className={`contact-btn call-btn ${tamClass}`} href={`tel:${teacherTel}`}>
+            <Phone size={14} aria-hidden="true" />
+            {t.tapCall}
+          </a>
+          <a
+            className={`contact-btn wa-btn ${tamClass}`}
+            href={`https://wa.me/${teacherWa}?text=${encodedMsg}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <MessageCircle size={14} aria-hidden="true" />
+            {t.tapWhatsapp}
+          </a>
+          <a
+            className={`contact-btn sms-btn ${tamClass}`}
+            href={`sms:${teacherTel}?body=${encodedMsg}`}
+          >
+            <Smartphone size={14} aria-hidden="true" />
+            {t.tapSms}
+          </a>
+        </div>
+      </div>
+
       <div className="card">
         <h2 className={tamClass}>💬 {t.mgTitle}</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

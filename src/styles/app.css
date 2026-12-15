@@ -1185,6 +1185,105 @@ a:focus-visible {
   white-space: nowrap;
 }
 
+.contact-row {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.contact-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.contact-row:first-of-type {
+  padding-top: 0;
+}
+
+.ph-inline {
+  font-weight: 700;
+  color: var(--brand2);
+}
+
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.contact-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid var(--line);
+  transition: transform 0.12s ease;
+}
+
+.contact-btn:active {
+  transform: scale(0.97);
+}
+
+.contact-btn.call-btn {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-color: rgba(13, 148, 136, 0.35);
+}
+
+:root[data-theme='dark'] .contact-btn.call-btn {
+  color: #5eead4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .contact-btn.call-btn {
+    color: #5eead4;
+  }
+}
+
+.contact-btn.wa-btn {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: rgba(22, 163, 74, 0.35);
+}
+
+:root[data-theme='dark'] .contact-btn.wa-btn {
+  background: #14532d;
+  color: #86efac;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .contact-btn.wa-btn {
+    background: #14532d;
+    color: #86efac;
+  }
+}
+
+.contact-btn.sms-btn {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: rgba(3, 105, 161, 0.3);
+}
+
+:root[data-theme='dark'] .contact-btn.sms-btn {
+  background: #0c2d48;
+  color: #bae6fd;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .contact-btn.sms-btn {
+    background: #0c2d48;
+    color: #bae6fd;
+  }
+}
+
+.exam-row {
+  align-items: flex-start;
+}
+
 label.field-label {
   display: block;
   font-size: 14px;
