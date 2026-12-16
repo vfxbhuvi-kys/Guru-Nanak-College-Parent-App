@@ -1,183 +1,105 @@
+import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { SAMPLE_ACCOUNTS } from '../data/sampleStudents';
 import { TRANSLATIONS, pickText } from '../data/translations';
-import type { AuthStep, Lang } from '../types';
+import type { Lang } from '../types';
 
 interface LoginViewProps {
   lang: Lang;
-  initialPhone: string;
-  onVerifyRegister: (regNo: string, phone: string) => Promise<boolean>;
-  onSuccess: (phone: string, regNo: string) => void;
+  initialUsername: string;
+  onAuthenticate: (username: string, password: string) => Promise<string | null>;
+  onSuccess: (regNo: string) => void;
 }
 
 export function LoginView({
   lang,
-  initialPhone,
-  onVerifyRegister,
+  initialUsername,
+  onAuthenticate,
   onSuccess,
 }: LoginViewProps) {
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
 
-  const [step, setStep] = useState<AuthStep>('phone');
-  const [phone, setPhone] = useState(initialPhone);
-  const [otp, setOtp] = useState('');
-  const [reg, setReg] = useState('');
+  const [username, setUsername] = useState(initialUsername);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const stepNum = step === 'phone' ? 1 : step === 'otp' ? 2 : 3;
-  const stepLabel = [t.step1, t.step2, t.step3][stepNum - 1];
-
-  function handlePhoneSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    const cleaned = phone.trim();
-    if (cleaned.length < 8) {
-      setError(t.wrongPhone);
-      return;
-    }
-    setError('');
-    setStep('otp');
-  }
-
-  function handleOtpSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (!/^\d{4}$/.test(otp.trim())) {
-      setError(t.wrongOtp);
-      return;
-    }
-    setError('');
-    setStep('reg');
-  }
-
-  async function handleRegSubmit(e: FormEvent) {
-    e.preventDefault();
-    const normalizedReg = reg.trim().toUpperCase();
-    if (!normalizedReg) {
-      setError(t.wrongReg);
+    if (!username.trim() || !password) {
+      setError(t.wrongCredentials);
       return;
     }
     setSubmitting(true);
     try {
-      const ok = await onVerifyRegister(normalizedReg, phone.trim());
-      if (!ok) {
-        setError(t.wrongReg);
+      const regNo = await onAuthenticate(username.trim(), password);
+      if (!regNo) {
+        setError(t.wrongCredentials);
         return;
       }
       setError('');
-      onSuccess(phone.trim(), normalizedReg);
+      onSuccess(regNo);
     } finally {
       setSubmitting(false);
     }
   }
 
-  function handleQuickPreview(samplePhone: string, sampleReg: string) {
-    onSuccess(samplePhone, sampleReg);
-  }
-
   return (
-    <div className={`login ${tamClass}`}>
+    <div className={`login anim-stagger ${tamClass}`}>
       <div className="big-logo">GN</div>
       <h1>{t.login}</h1>
       <div className="muted">{t.loginSub}</div>
 
       <div className="card">
-        <div className="steps" aria-hidden="true">
-          {[1, 2, 3].map((i) => (
-            <span key={i} className={i <= stepNum ? 'on' : ''} />
-          ))}
-        </div>
-        <div className="muted" style={{ marginBottom: 4 }}>
-          {stepLabel}
-        </div>
+        <form onSubmit={handleSubmit}>
+          <label className="field-label" htmlFor="username">
+            {t.usernameLbl}
+          </label>
+          <input
+            id="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder={t.usernamePlaceholder}
+            autoCapitalize="characters"
+            autoComplete="username"
+          />
 
-        {step === 'phone' && (
-          <form onSubmit={handlePhoneSubmit}>
-            <label className="field-label" htmlFor="phone">
-              {t.phoneLbl}
-            </label>
+          <label className="field-label" htmlFor="password">
+            {t.passwordLbl}
+          </label>
+          <div className="password-field-wrap">
             <input
-              id="phone"
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+91 98XXXXXX01"
+              id="password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t.passwordPlaceholder}
+              autoComplete="current-password"
+              style={{ paddingRight: 44 }}
             />
-            <div className="err">{error}</div>
-            <div style={{ marginTop: 8 }}>
-              <button className="btn" type="submit">
-                {t.sendOtp}
-              </button>
-            </div>
-          </form>
-        )}
+            <button
+              type="button"
+              className="password-eye-btn"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? (
+                <EyeOff size={18} aria-hidden="true" />
+              ) : (
+                <Eye size={18} aria-hidden="true" />
+              )}
+            </button>
+          </div>
 
-        {step === 'otp' && (
-          <form onSubmit={handleOtpSubmit}>
-            <label className="field-label" htmlFor="otp">
-              {t.otpLbl}
-            </label>
-            <input
-              id="otp"
-              inputMode="numeric"
-              maxLength={4}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              placeholder="1234"
-              autoFocus
-            />
-            <div className="help">{t.otpHelp}</div>
-            <div className="err">{error}</div>
-            <div className="btn-row">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setError('');
-                  setStep('phone');
-                }}
-              >
-                {t.back}
-              </button>
-              <button className="btn" type="submit">
-                {t.verify}
-              </button>
-            </div>
-          </form>
-        )}
-
-        {step === 'reg' && (
-          <form onSubmit={handleRegSubmit}>
-            <label className="field-label" htmlFor="reg">
-              {t.regLbl}
-            </label>
-            <input
-              id="reg"
-              value={reg}
-              onChange={(e) => setReg(e.target.value)}
-              placeholder="23UCS017"
-              autoCapitalize="characters"
-              autoFocus
-            />
-            <div className="help">{t.regHelp}</div>
-            <div className="err">{error}</div>
-            <div className="btn-row">
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setError('');
-                  setStep('otp');
-                }}
-              >
-                {t.back}
-              </button>
-              <button className="btn" type="submit" disabled={submitting}>
-                {t.verify}
-              </button>
-            </div>
-          </form>
-        )}
+          <div className="err">{error}</div>
+          <div style={{ marginTop: 8 }}>
+            <button className="btn" type="submit" disabled={submitting}>
+              {t.signInBtn}
+            </button>
+          </div>
+        </form>
       </div>
 
       <div className="card sample-login-card">
@@ -194,19 +116,19 @@ export function LoginView({
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontWeight: 800, fontSize: 14 }}>
                   {pickText(acc.dataset.student.name, lang)}{' '}
-                  <span className="sample-reg-pill">{acc.reg}</span>
+                  <span className="sample-reg-pill">{acc.username}</span>
                 </div>
                 <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
                   {pickText(acc.perspective, lang)}
                 </div>
                 <div className="muted" style={{ fontSize: 11, marginTop: 1 }}>
-                  {acc.phone} · OTP: {acc.otp}
+                  Username: <b>{acc.username}</b> · Password: <b>{acc.password}</b>
                 </div>
               </div>
               <button
                 type="button"
                 className="sample-preview-btn"
-                onClick={() => handleQuickPreview(acc.phone, acc.reg)}
+                onClick={() => onSuccess(acc.reg)}
               >
                 {t.useSample}
               </button>

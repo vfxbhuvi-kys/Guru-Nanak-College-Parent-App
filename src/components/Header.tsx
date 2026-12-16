@@ -1,4 +1,4 @@
-import { Bell, Monitor, Moon, Sun } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { TRANSLATIONS, pickText } from '../data/translations';
 import type { Lang, LocalizedText, ThemeMode } from '../types';
 
@@ -8,9 +8,7 @@ interface HeaderProps {
   onChangeLang: (lang: Lang) => void;
   theme: ThemeMode;
   onCycleTheme: () => void;
-  logged: boolean;
-  unreadAlerts: number;
-  onToggleAlerts: () => void;
+  hasDynamicIsland: boolean;
 }
 
 export function Header({
@@ -19,9 +17,7 @@ export function Header({
   onChangeLang,
   theme,
   onCycleTheme,
-  logged,
-  unreadAlerts,
-  onToggleAlerts,
+  hasDynamicIsland,
 }: HeaderProps) {
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
@@ -36,7 +32,7 @@ export function Header({
     );
 
   return (
-    <header className="app-header">
+    <header className={`app-header ${hasDynamicIsland ? 'with-island' : ''}`}>
       <div className="top">
         <div className="brand">
           <div className="logo" aria-label="College logo">
@@ -48,20 +44,6 @@ export function Header({
           </div>
         </div>
         <div className="header-controls">
-          {logged && (
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={onToggleAlerts}
-              aria-label={t.alertsCenter}
-              title={t.alertsCenter}
-            >
-              <Bell size={16} aria-hidden="true" />
-              {unreadAlerts > 0 && (
-                <span className="badge-count">{unreadAlerts}</span>
-              )}
-            </button>
-          )}
           <button
             type="button"
             className="icon-btn"

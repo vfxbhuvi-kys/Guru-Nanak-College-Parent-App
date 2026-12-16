@@ -6,8 +6,6 @@ export type TabId = 'home' | 'marks' | 'att' | 'events' | 'msg';
 
 export type MarkCategory = 'in' | 'mo' | 'un' | 'sem';
 
-export type AuthStep = 'phone' | 'otp' | 'reg';
-
 export type EventType = 'exam' | 'sports' | 'holiday' | 'cult';
 
 export type AlertKind = 'result' | 'absent' | 'attendance_warn' | 'arrear';
@@ -209,7 +207,7 @@ export interface ExternalDbPayload {
 }
 
 export interface ParentDataSource {
-  verifyStudentRegister(regNo: string, phone: string): Promise<boolean>;
+  authenticateParent(username: string, password: string): Promise<string | null>;
   fetchPortalData(regNo: string): Promise<ParentPortalDataset>;
   sendMessage(regNo: string, subjectIndex: number, text: string): Promise<void>;
 }

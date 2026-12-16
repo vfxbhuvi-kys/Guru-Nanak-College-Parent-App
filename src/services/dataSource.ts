@@ -1,5 +1,5 @@
 import { COLLEGE_DATA } from '../data/collegeData';
-import { SAMPLE_DATASET_BY_REG } from '../data/sampleStudents';
+import { SAMPLE_ACCOUNTS, SAMPLE_DATASET_BY_REG } from '../data/sampleStudents';
 import type {
   ExternalDbPayload,
   ParentDataSource,
@@ -12,9 +12,13 @@ import { mapExternalPayloadToDataset } from './mappers';
  * across different years, departments, subjects, and parent perspectives.
  */
 export const prototypeDataSource: ParentDataSource = {
-  async verifyStudentRegister(regNo: string) {
-    const key = regNo.trim().toUpperCase();
-    return Boolean(SAMPLE_DATASET_BY_REG[key]);
+  async authenticateParent(username: string, password: string) {
+    const cleanUser = username.trim().toUpperCase();
+    const match = SAMPLE_ACCOUNTS.find(
+      (acc) =>
+        acc.username.toUpperCase() === cleanUser && acc.password === password
+    );
+    return match ? match.reg : null;
   },
   async fetchPortalData(regNo: string) {
     const key = regNo.trim().toUpperCase();
@@ -32,18 +36,18 @@ export function createApiDataSource(baseUrl: string): ParentDataSource {
   const cleanBase = baseUrl.replace(/\/+$/, '');
 
   return {
-    async verifyStudentRegister(regNo: string, phone: string) {
-      const res = await fetch(`${cleanBase}/api/auth/verify-student`, {
+    async authenticateParent(username: string, password: string) {
+      const res = await fetch(`${cleanBase}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          regNo: regNo.trim().toUpperCase(),
-          phone: phone.trim(),
+          username: username.trim(),
+          password,
         }),
       });
-      if (!res.ok) return false;
-      const data = (await res.json()) as { valid?: boolean };
-      return Boolean(data.valid);
+      if (!res.ok) return null;
+      const data = (await res.json()) as { regNo?: string };
+      return data.regNo ? data.regNo.trim().toUpperCase() : null;
     },
 
     async fetchPortalData(regNo: string): Promise<ParentPortalDataset> {

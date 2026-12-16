@@ -3,8 +3,8 @@ import { COLLEGE_DATA } from './collegeData';
 
 export interface SampleAccountSummary {
   reg: string;
-  phone: string;
-  otp: string;
+  username: string;
+  password: string;
   perspective: { en: string; ta: string };
   dataset: ParentPortalDataset;
 }
@@ -726,8 +726,8 @@ const DIVYA_DATA: ParentPortalDataset = {
 export const SAMPLE_ACCOUNTS: SampleAccountSummary[] = [
   {
     reg: '23UCS017',
-    phone: '+91 98400 10017',
-    otp: '1234',
+    username: '23UCS017',
+    password: 'parent123',
     perspective: {
       en: 'Year 2 · CS · 1 Arrear + Near 75% Alert',
       ta: '2ஆம் ஆண்டு · CS · 1 நிலுவை + 75% எச்சரிக்கை',
@@ -736,8 +736,8 @@ export const SAMPLE_ACCOUNTS: SampleAccountSummary[] = [
   },
   {
     reg: '24BBA042',
-    phone: '+91 98400 10042',
-    otp: '1234',
+    username: '24BBA042',
+    password: 'parent123',
     perspective: {
       en: 'Year 1 · BBA · Top Performer (9.05 CGPA)',
       ta: '1ஆம் ஆண்டு · BBA · சிறப்புத் தேர்ச்சி (9.05 CGPA)',
@@ -746,8 +746,8 @@ export const SAMPLE_ACCOUNTS: SampleAccountSummary[] = [
   },
   {
     reg: '22UCM108',
-    phone: '+91 98400 10108',
-    otp: '1234',
+    username: '22UCM108',
+    password: 'parent123',
     perspective: {
       en: 'Year 3 · B.Com · Final Year & Cleared Arrear',
       ta: '3ஆம் ஆண்டு · B.Com · இறுதியாண்டு (தேர்ச்சி)',
@@ -756,8 +756,8 @@ export const SAMPLE_ACCOUNTS: SampleAccountSummary[] = [
   },
   {
     reg: '23UEC029',
-    phone: '+91 98400 10029',
-    otp: '1234',
+    username: '23UEC029',
+    password: 'parent123',
     perspective: {
       en: 'Year 2 · ECE · Attendance Withheld + 2 Arrears',
       ta: '2ஆம் ஆண்டு · ECE · வருகை நிறுத்தம் + 2 நிலுவை',
@@ -766,8 +766,8 @@ export const SAMPLE_ACCOUNTS: SampleAccountSummary[] = [
   },
   {
     reg: '24UBT015',
-    phone: '+91 98400 10015',
-    otp: '1234',
+    username: '24UBT015',
+    password: 'parent123',
     perspective: {
       en: 'Year 1 · Biotech · Borderline 75% Warning',
       ta: '1ஆம் ஆண்டு · Biotech · 75% எல்லை எச்சரிக்கை',

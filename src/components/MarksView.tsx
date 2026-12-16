@@ -47,7 +47,6 @@ export function MarksView({ lang, portalData, snapshot }: MarksViewProps) {
       <CgpaSummaryCard
         lang={lang}
         semesters={snapshot.semesters}
-        arrears={snapshot.arrears}
       />
 
       <div className="card">

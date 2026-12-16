@@ -1,15 +1,14 @@
 import { WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { AlertsDrawer } from './components/AlertsDrawer';
 import { AttendanceView } from './components/AttendanceView';
 import { BottomNav } from './components/BottomNav';
+import { DynamicIsland } from './components/DynamicIsland';
 import { EventsView } from './components/EventsView';
 import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { LoginView } from './components/LoginView';
 import { MarksView } from './components/MarksView';
 import { MessagesView } from './components/MessagesView';
-import { Toast } from './components/Toast';
 import { TRANSLATIONS } from './data/translations';
 import { parentDataSource } from './services/dataSource';
 import type {
@@ -27,7 +26,6 @@ export function App() {
   const [lang, setLang] = useState<Lang>(() => storage.getLang());
   const [theme, setTheme] = useState<ThemeMode>(() => storage.getTheme());
   const [logged, setLogged] = useState<boolean>(() => storage.getLogged());
-  const [phone, setPhone] = useState<string>(() => storage.getPhone());
   const [regNo, setRegNo] = useState<string>(() => storage.getRegNo());
   const [photo, setPhoto] = useState<string | null>(() => storage.getPhoto());
   const [portalData, setPortalData] = useState<ParentPortalDataset>(() =>
@@ -48,7 +46,7 @@ export function App() {
     () => typeof navigator !== 'undefined' && !navigator.onLine
   );
 
-  const [alertsOpen, setAlertsOpen] = useState(false);
+  const [islandExpanded, setIslandExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>('home');
 
   const [toastMsg, setToastMsg] = useState('');
@@ -84,8 +82,6 @@ export function App() {
     };
   }, []);
 
-  // Fetch latest dataset from active data source (prototype or external DB)
-  // and keep offline cache + queued outbox synchronized when online.
   useEffect(() => {
     if (isOffline || !logged) return;
 
@@ -130,7 +126,7 @@ export function App() {
     }
     toastTimer.current = window.setTimeout(() => {
       setToastVisible(false);
-    }, 2400);
+    }, 2600);
   }
 
   function handleCycleTheme() {
@@ -139,9 +135,7 @@ export function App() {
     setTheme(next);
   }
 
-  async function handleLoginSuccess(verifiedPhone: string, verifiedReg: string) {
-    setPhone(verifiedPhone);
-    storage.setPhone(verifiedPhone);
+  async function handleLoginSuccess(verifiedReg: string) {
     setRegNo(verifiedReg);
     storage.setRegNo(verifiedReg);
     setLogged(true);
@@ -167,7 +161,7 @@ export function App() {
   function handleLogout() {
     setLogged(false);
     storage.setLogged(false);
-    setAlertsOpen(false);
+    setIslandExpanded(false);
     setActiveTab('home');
   }
 
@@ -221,119 +215,115 @@ export function App() {
   }
 
   return (
-    <>
-      <div className="app">
-        <Header
-          lang={lang}
-          collegeName={portalData.college}
-          onChangeLang={setLang}
-          theme={theme}
-          onCycleTheme={handleCycleTheme}
-          logged={logged}
-          unreadAlerts={unreadAlerts}
-          onToggleAlerts={() => setAlertsOpen((v) => !v)}
-        />
+    <div className="app">
+      <DynamicIsland
+        lang={lang}
+        logged={logged}
+        expanded={islandExpanded}
+        toastText={toastMsg}
+        toastVisible={toastVisible}
+        alerts={alerts}
+        onToggleExpand={() => setIslandExpanded((v) => !v)}
+        onClose={() => setIslandExpanded(false)}
+        onMarkAllRead={handleMarkAllAlertsRead}
+        onSelectAlert={handleSelectAlert}
+        onNavigate={handleNavigate}
+      />
 
-        <AlertsDrawer
-          lang={lang}
-          open={alertsOpen}
-          alerts={alerts}
-          onClose={() => setAlertsOpen(false)}
-          onMarkAllRead={handleMarkAllAlertsRead}
-          onSelectAlert={handleSelectAlert}
-          onNavigate={handleNavigate}
-        />
+      <Header
+        lang={lang}
+        collegeName={portalData.college}
+        onChangeLang={setLang}
+        theme={theme}
+        onCycleTheme={handleCycleTheme}
+        hasDynamicIsland={logged || toastVisible}
+      />
 
-        <main className={tamClass}>
-          {!logged ? (
-            <LoginView
-              lang={lang}
-              initialPhone={phone}
-              onVerifyRegister={(regInput, phoneInput) =>
-                parentDataSource.verifyStudentRegister(regInput, phoneInput)
-              }
-              onSuccess={handleLoginSuccess}
-            />
-          ) : (
-            <>
-              {isOffline && (
-                <div className={`offline-banner ${tamClass}`} role="status">
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <WifiOff size={16} aria-hidden="true" />
-                    {t.offlineBanner(snapshot.savedAt)}
-                  </span>
-                </div>
-              )}
-
-              {activeTab === 'home' && (
-                <HomeView
-                  lang={lang}
-                  photo={photo}
-                  portalData={portalData}
-                  snapshot={snapshot}
-                  showResultBanner={showResultBanner}
-                  onDismissResultBanner={handleDismissResultBanner}
-                  onPhotoChange={handlePhotoChange}
-                  onNavigate={handleNavigate}
-                />
-              )}
-              {activeTab === 'marks' && (
-                <MarksView
-                  lang={lang}
-                  portalData={portalData}
-                  snapshot={snapshot}
-                />
-              )}
-              {activeTab === 'att' && (
-                <AttendanceView
-                  lang={lang}
-                  portalData={portalData}
-                  snapshot={snapshot}
-                />
-              )}
-              {activeTab === 'events' && (
-                <EventsView lang={lang} portalData={portalData} />
-              )}
-              {activeTab === 'msg' && (
-                <MessagesView
-                  lang={lang}
-                  isOffline={isOffline}
-                  portalData={portalData}
-                  alerts={alerts}
-                  sentMessages={sentMessages}
-                  onSendMessage={handleSendMessage}
-                  onNotify={showToast}
-                />
-              )}
-
-              <div className="footer-meta">
-                <button
-                  type="button"
-                  className={`btn soft ${tamClass}`}
-                  onClick={handleLogout}
-                >
-                  {t.logout}
-                </button>
-                <div className={`muted ${tamClass}`} style={{ fontSize: 12 }}>
-                  {t.sampleNotice}
-                </div>
-              </div>
-            </>
-          )}
-        </main>
-
-        {logged && (
-          <BottomNav
+      <main className={tamClass}>
+        {!logged ? (
+          <LoginView
             lang={lang}
-            activeTab={activeTab}
-            onSelectTab={handleNavigate}
-            hasUnreadAlerts={unreadAlerts > 0}
+            initialUsername={regNo}
+            onAuthenticate={(u, p) => parentDataSource.authenticateParent(u, p)}
+            onSuccess={handleLoginSuccess}
           />
-        )}
-      </div>
+        ) : (
+          <>
+            {isOffline && (
+              <div className={`offline-banner ${tamClass}`} role="status">
+                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <WifiOff size={16} aria-hidden="true" />
+                  {t.offlineBanner(snapshot.savedAt)}
+                </span>
+              </div>
+            )}
 
-      <Toast message={toastMsg} visible={toastVisible} />
-    </>
+            {activeTab === 'home' && (
+              <HomeView
+                lang={lang}
+                photo={photo}
+                portalData={portalData}
+                snapshot={snapshot}
+                showResultBanner={showResultBanner}
+                onDismissResultBanner={handleDismissResultBanner}
+                onPhotoChange={handlePhotoChange}
+                onNavigate={handleNavigate}
+              />
+            )}
+            {activeTab === 'marks' && (
+              <MarksView
+                lang={lang}
+                portalData={portalData}
+                snapshot={snapshot}
+              />
+            )}
+            {activeTab === 'att' && (
+              <AttendanceView
+                lang={lang}
+                portalData={portalData}
+                snapshot={snapshot}
+              />
+            )}
+            {activeTab === 'events' && (
+              <EventsView lang={lang} portalData={portalData} />
+            )}
+            {activeTab === 'msg' && (
+              <MessagesView
+                lang={lang}
+                isOffline={isOffline}
+                portalData={portalData}
+                alerts={alerts}
+                sentMessages={sentMessages}
+                onSendMessage={handleSendMessage}
+                onNotify={showToast}
+              />
+            )}
+
+            <div className="footer-meta">
+              <button
+                type="button"
+                className={`btn soft ${tamClass}`}
+                onClick={handleLogout}
+              >
+                {t.logout}
+              </button>
+              <div className={`muted ${tamClass}`} style={{ fontSize: 12 }}>
+                {t.sampleNotice}
+              </div>
+            </div>
+          </>
+        )}
+      </main>
+
+      {logged && (
+        <BottomNav
+          lang={lang}
+          activeTab={activeTab}
+          onSelectTab={handleNavigate}
+          hasUnreadAlerts={unreadAlerts > 0}
+        />
+      )}
+    </div>
   );
 }
 
