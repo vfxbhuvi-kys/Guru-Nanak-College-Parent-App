@@ -24,7 +24,12 @@ export function BottomNav({
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
 
-  const navItems: Array<{ id: TabId; label: string; icon: typeof Home; dot?: boolean }> = [
+  const navItems: Array<{
+    id: TabId;
+    label: string;
+    icon: typeof Home;
+    dot?: boolean;
+  }> = [
     { id: 'home', label: t.home, icon: Home },
     { id: 'marks', label: t.marks, icon: Award },
     { id: 'att', label: t.att, icon: CalendarCheck, dot: hasUnreadAlerts },
@@ -46,7 +51,9 @@ export function BottomNav({
               aria-current={activeTab === item.id ? 'page' : undefined}
             >
               {item.dot && <span className="nav-dot" aria-hidden="true" />}
-              <Icon size={19} aria-hidden="true" />
+              <span className="nav-icon-circle" aria-hidden="true">
+                <Icon size={18} />
+              </span>
               <span>{item.label}</span>
             </button>
           );

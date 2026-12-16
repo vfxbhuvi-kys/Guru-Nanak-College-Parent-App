@@ -114,7 +114,7 @@ export function AttendanceView({
   }
 
   return (
-    <>
+    <div className="anim-stagger">
       <div className="card" style={{ textAlign: 'center' }}>
         <div className={`muted ${tamClass}`}>{t.overall}</div>
         <div className={`pct ${statusTier(summary.effectivePct)}`}>
@@ -308,6 +308,6 @@ export function AttendanceView({
         </div>
         <div className={`dayinfo ${tamClass}`}>{dayDetailContent}</div>
       </div>
-    </>
+    </div>
   );
 }

@@ -1,10 +1,11 @@
 import {
+  AlertCircle,
   Award,
   CalendarCheck,
-  CalendarDays,
   Camera,
+  ChevronRight,
+  GraduationCap,
   MessageCircle,
-  MessageSquare,
   Phone,
   Smartphone,
   Sparkles,
@@ -54,6 +55,7 @@ export function HomeView({
   const activeArrearsCount = snapshot.arrears.filter(
     (a) => a.status === 'active'
   ).length;
+  const nextExam = portalData.examTimetable[0];
 
   function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -68,7 +70,7 @@ export function HomeView({
   }
 
   return (
-    <>
+    <div className="anim-stagger">
       {showResultBanner && (
         <div
           className={`result-banner ${tamClass}`}
@@ -107,6 +109,7 @@ export function HomeView({
         </div>
       )}
 
+      {/* Profile Hero Card */}
       <div className="card profile-card">
         <div className="profile">
           <label
@@ -126,53 +129,19 @@ export function HomeView({
           </label>
 
           <div style={{ flex: 1, minWidth: 0 }}>
+            <div className={`muted ${tamClass}`} style={{ fontSize: 12, fontWeight: 700 }}>
+              {t.helloGreeting}
+            </div>
             <div className={`pname ${tamClass}`}>{pickText(st.name, lang)}</div>
-            <div className={`muted ${tamClass}`}>{pickText(st.year, lang)}</div>
-            <div style={{ marginTop: 4 }}>
+            <div className={`muted ${tamClass}`} style={{ fontSize: 13 }}>
+              {pickText(st.dept, lang)} · {pickText(st.year, lang)}
+            </div>
+            <div style={{ marginTop: 5 }}>
               <span className="chip n">
                 {t.roll} {st.roll} · {st.reg}
               </span>
             </div>
           </div>
-        </div>
-
-        <div className={`kv ${tamClass}`}>
-          <span>{t.dept}</span>
-          <b>{pickText(st.dept, lang)}</b>
-        </div>
-
-        <div className="kpi-strip">
-          <button
-            type="button"
-            className="kpi-box"
-            style={{ cursor: 'pointer' }}
-            onClick={() => onNavigate('marks')}
-          >
-            <div className="kpi-val good">{latestSem?.cgpa.toFixed(2)}</div>
-            <div className={`kpi-lbl ${tamClass}`}>{t.currentCgpa}</div>
-          </button>
-          <button
-            type="button"
-            className="kpi-box"
-            style={{ cursor: 'pointer' }}
-            onClick={() => onNavigate('att')}
-          >
-            <div className={`kpi-val ${statusTier(att.effectivePct)}`}>
-              {att.effectivePct}%
-            </div>
-            <div className={`kpi-lbl ${tamClass}`}>{t.att}</div>
-          </button>
-          <button
-            type="button"
-            className="kpi-box"
-            style={{ cursor: 'pointer' }}
-            onClick={() => onNavigate('marks')}
-          >
-            <div className={`kpi-val ${activeArrearsCount > 0 ? 'low' : 'good'}`}>
-              {activeArrearsCount}
-            </div>
-            <div className={`kpi-lbl ${tamClass}`}>{t.activeArrears}</div>
-          </button>
         </div>
 
         <div className="stat-big">
@@ -197,6 +166,105 @@ export function HomeView({
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Bento 2-Column Section: Dark Summary Card + Right Quick Actions */}
+      <div className="bento-grid">
+        <div className="dark-summary-card">
+          <div className={`dark-summary-title ${tamClass}`}>
+            {t.summaryTitle}
+          </div>
+          <div className={`dark-metric-list ${tamClass}`}>
+            <div className="dark-metric-row">
+              <GraduationCap size={14} aria-hidden="true" />
+              <span>
+                CGPA: <b>{latestSem?.cgpa.toFixed(2)}</b>
+              </span>
+            </div>
+            <div className="dark-metric-row">
+              <CalendarCheck size={14} aria-hidden="true" />
+              <span>
+                {t.att}: <b>{att.effectivePct}%</b>
+              </span>
+            </div>
+            <div className="dark-metric-row">
+              <AlertCircle size={14} aria-hidden="true" />
+              <span>
+                {t.activeArrears}: <b>{activeArrearsCount}</b>
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className={`see-more-pill ${tamClass}`}
+            onClick={() => onNavigate('marks')}
+          >
+            <span>{t.seeMore}</span>
+            <span className="arrow-badge" aria-hidden="true">
+              <ChevronRight size={14} />
+            </span>
+          </button>
+        </div>
+
+        <div className="bento-right-stack">
+          <button
+            type="button"
+            className={`action-row-btn ${tamClass}`}
+            onClick={() => onNavigate('marks')}
+          >
+            <span>{t.qMarks}</span>
+            <span className="action-row-arrow" aria-hidden="true">
+              <ChevronRight size={15} />
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`action-row-btn ${tamClass}`}
+            onClick={() => onNavigate('att')}
+          >
+            <span>{t.qAtt}</span>
+            <span className="action-row-arrow" aria-hidden="true">
+              <ChevronRight size={15} />
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`action-row-btn ${tamClass}`}
+            onClick={() => onNavigate('msg')}
+          >
+            <span>{t.qMsg}</span>
+            <span className="action-row-arrow" aria-hidden="true">
+              <ChevronRight size={15} />
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Soft Sky-Blue PTM & Next Exam Card */}
+      <div className="sky-highlight-card">
+        <div className={tamClass} style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 12, fontWeight: 700, opacity: 0.8 }}>
+            {t.ptmTitle}
+          </div>
+          <div style={{ fontSize: 15, fontWeight: 800, marginTop: 2 }}>
+            {pickText(portalData.ptmInfo.date, lang)}
+          </div>
+          <div style={{ fontSize: 12, fontWeight: 700, marginTop: 2 }}>
+            {pickText(portalData.ptmInfo.time, lang)}
+            {nextExam ? ` · ${nextExam.d}: ${pickText(nextExam.subject, lang)}` : ''}
+          </div>
+        </div>
+        <button
+          type="button"
+          className={`see-more-pill dark ${tamClass}`}
+          style={{ flexShrink: 0 }}
+          onClick={() => onNavigate('events')}
+        >
+          <span>{t.seeMore}</span>
+          <span className="arrow-badge" aria-hidden="true">
+            <ChevronRight size={14} />
+          </span>
+        </button>
       </div>
 
       {(att.lowSubjects.length > 0 || att.nearSubjects.length > 0) && (
@@ -233,57 +301,13 @@ export function HomeView({
         </div>
       )}
 
-      <h2
-        className={tamClass}
-        style={{ fontSize: 16, margin: '4px 2px 10px', fontWeight: 800 }}
-      >
-        {t.quick}
-      </h2>
-      <div className="actions">
-        <button
-          type="button"
-          className={`act ${tamClass}`}
-          onClick={() => onNavigate('marks')}
-        >
-          <span className="act-icon" aria-hidden="true">
-            <Award size={18} />
-          </span>
-          {t.qMarks}
-        </button>
-        <button
-          type="button"
-          className={`act ${tamClass}`}
-          onClick={() => onNavigate('att')}
-        >
-          <span className="act-icon" aria-hidden="true">
-            <CalendarCheck size={18} />
-          </span>
-          {t.qAtt}
-        </button>
-        <button
-          type="button"
-          className={`act ${tamClass}`}
-          onClick={() => onNavigate('events')}
-        >
-          <span className="act-icon" aria-hidden="true">
-            <CalendarDays size={18} />
-          </span>
-          {t.qEv}
-        </button>
-        <button
-          type="button"
-          className={`act ${tamClass}`}
-          onClick={() => onNavigate('msg')}
-        >
-          <span className="act-icon" aria-hidden="true">
-            <MessageSquare size={18} />
-          </span>
-          {t.qMsg}
-        </button>
-      </div>
-
       <div className="card">
-        <h2 className={tamClass}>📢 {t.updates}</h2>
+        <h2 className={tamClass}>
+          <span className="card-title-left">
+            <Award size={17} aria-hidden="true" />
+            {t.updates}
+          </span>
+        </h2>
         <div className={`item ${tamClass}`}>{t.upNew}</div>
         <div className={`item ${tamClass}`}>{t.upPtm}</div>
         <div className={`item ${tamClass}`}>{t.upExam}</div>
@@ -309,7 +333,8 @@ export function HomeView({
                     {pickText(c.role, lang)}
                   </div>
                   <div className={`muted ${tamClass}`}>
-                    {pickText(c.name, lang)} · <span className="ph-inline">{c.phone}</span>
+                    {pickText(c.name, lang)} ·{' '}
+                    <span className="ph-inline">{c.phone}</span>
                   </div>
                 </div>
               </div>
@@ -343,6 +368,6 @@ export function HomeView({
           );
         })}
       </div>
-    </>
+    </div>
   );
 }

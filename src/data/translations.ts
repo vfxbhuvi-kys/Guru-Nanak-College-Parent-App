@@ -18,6 +18,11 @@ export const WEEKDAYS: Record<Lang, string[]> = {
 
 export const TRANSLATIONS = {
   en: {
+    seeMore: 'See more',
+    helloGreeting: 'Welcome back',
+    summaryTitle: 'Summary',
+    academicSummary: 'Academic Summary',
+    academicProgress: 'Overall progress',
     home: 'Home',
     marks: 'Marks',
     att: 'Attendance',
@@ -161,6 +166,11 @@ export const TRANSLATIONS = {
     sampleNotice: 'Works offline · Saved automatically on this device',
   },
   ta: {
+    seeMore: 'மேலும்',
+    helloGreeting: 'நல்வரவு',
+    summaryTitle: 'சுருக்கம்',
+    academicSummary: 'கல்விச் சுருக்கம்',
+    academicProgress: 'ஒட்டுமொத்த முன்னேற்றம்',
     home: 'முகப்பு',
     marks: 'மதிப்பெண்',
     att: 'வருகை',

@@ -92,7 +92,7 @@ export function MessagesView({
   }
 
   return (
-    <>
+    <div className="anim-stagger">
       {classTeacher && (
         <div className="card">
           <h2 className={tamClass}>☎️ {t.quickSupport}</h2>
@@ -221,6 +221,6 @@ export function MessagesView({
           <b>{pickText(portalData.ptmInfo.venue, lang)}</b>
         </div>
       </div>
-    </>
+    </div>
   );
 }

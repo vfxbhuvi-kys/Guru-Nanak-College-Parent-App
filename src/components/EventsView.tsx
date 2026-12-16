@@ -35,7 +35,7 @@ export function EventsView({ lang, portalData }: EventsViewProps) {
       : portalData.events.filter((ev) => ev.type === filter);
 
   return (
-    <>
+    <div className="anim-stagger">
       <div className="card">
         <h2 className={tamClass}>🤝 {t.ptmTitle}</h2>
 
@@ -135,6 +135,6 @@ export function EventsView({ lang, portalData }: EventsViewProps) {
           })
         )}
       </div>
-    </>
+    </div>
   );
 }

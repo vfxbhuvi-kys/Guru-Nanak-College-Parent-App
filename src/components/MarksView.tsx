@@ -43,8 +43,12 @@ export function MarksView({ lang, portalData, snapshot }: MarksViewProps) {
   const studentAvg = calcPct(totalScore, totalMax);
 
   return (
-    <>
-      <CgpaSummaryCard lang={lang} semesters={snapshot.semesters} />
+    <div className="anim-stagger">
+      <CgpaSummaryCard
+        lang={lang}
+        semesters={snapshot.semesters}
+        arrears={snapshot.arrears}
+      />
 
       <div className="card">
         <h2 className={tamClass}>📝 {t.mTitle}</h2>
@@ -109,6 +113,6 @@ export function MarksView({ lang, portalData, snapshot }: MarksViewProps) {
       </div>
 
       <ArrearsCard lang={lang} arrears={snapshot.arrears} />
-    </>
+    </div>
   );
 }

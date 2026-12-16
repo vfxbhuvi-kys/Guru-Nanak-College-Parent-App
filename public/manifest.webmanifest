@@ -4,8 +4,8 @@
   "description": "Parent portal for student marks, 5-period attendance, arrears, events, and PTM in English and Tamil.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f3f7f5",
-  "theme_color": "#064e3b",
+  "background_color": "#f6f4ee",
+  "theme_color": "#fbe088",
   "icons": [
     {
       "src": "/icon.svg",
