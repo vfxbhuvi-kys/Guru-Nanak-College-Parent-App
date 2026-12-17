@@ -216,13 +216,13 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  const showDynamicIsland = (logged && role === 'parent') || toastVisible;
+  const showDynamicIsland = toastVisible;
 
   return (
     <div className="app">
       <DynamicIsland
         lang={lang}
-        logged={logged && role === 'parent'}
+        logged={false}
         expanded={islandExpanded}
         toastText={toastMsg}
         toastVisible={toastVisible}
