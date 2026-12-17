@@ -1,6 +1,10 @@
 import { ArrowLeft, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { AlertsView } from './components/AlertsView';
+import { ArrearsCard } from './components/ArrearsCard';
 import { AttendanceView } from './components/AttendanceView';
+import { CalendarView } from './components/CalendarView';
+import { CgpaSummaryCard } from './components/CgpaSummaryCard';
 import { DynamicIsland } from './components/DynamicIsland';
 import { EventsView } from './components/EventsView';
 import { Header } from './components/Header';
@@ -29,7 +33,6 @@ export function App() {
   const [logged, setLogged] = useState<boolean>(() => storage.getLogged());
   const [role, setRole] = useState<UserRole>(() => storage.getRole());
   const [regNo, setRegNo] = useState<string>(() => storage.getRegNo());
-  const [photo, setPhoto] = useState<string | null>(() => storage.getPhoto());
   const [portalData, setPortalData] = useState<ParentPortalDataset>(() =>
     storage.getDataset()
   );
@@ -37,9 +40,6 @@ export function App() {
     storage.getSentMessages()
   );
   const [alerts, setAlerts] = useState<ParentAlert[]>(() => storage.getAlerts());
-  const [showResultBanner, setShowResultBanner] = useState<boolean>(() =>
-    storage.getResultBanner()
-  );
   const [snapshot, setSnapshot] = useState<OfflineSnapshot>(() =>
     storage.getSnapshot()
   );
@@ -158,8 +158,6 @@ export function App() {
       storage.setSnapshot(freshSnap);
       setAlerts(freshData.initialAlerts);
       storage.setAlerts(freshData.initialAlerts);
-      setShowResultBanner(true);
-      storage.setResultBanner(true);
     } catch {
       // Keep cached data if fetch fails
     }
@@ -180,12 +178,6 @@ export function App() {
     setActiveTab('home');
   }
 
-  function handlePhotoChange(dataUrl: string) {
-    setPhoto(dataUrl);
-    storage.setPhoto(dataUrl);
-    showToast(t.photoUpdated);
-  }
-
   function handleSendMessage(subjectIndex: number, text: string) {
     const next: SentMessage[] = [
       ...sentMessages,
@@ -203,11 +195,6 @@ export function App() {
     if (!isOffline) {
       parentDataSource.sendMessage(regNo, subjectIndex, text).catch(() => undefined);
     }
-  }
-
-  function handleDismissResultBanner() {
-    setShowResultBanner(false);
-    storage.setResultBanner(false);
   }
 
   function handleMarkAllAlertsRead() {
@@ -274,7 +261,6 @@ export function App() {
           <>
             <TeacherAdminView
               lang={lang}
-              initialRegNo={regNo}
               onPreviewAsParent={loadParentStudent}
               onNotify={showToast}
             />
@@ -315,12 +301,9 @@ export function App() {
             {activeTab === 'home' && (
               <HomeView
                 lang={lang}
-                photo={photo}
                 portalData={portalData}
                 snapshot={snapshot}
-                showResultBanner={showResultBanner}
-                onDismissResultBanner={handleDismissResultBanner}
-                onPhotoChange={handlePhotoChange}
+                alerts={alerts}
                 onNavigate={handleNavigate}
               />
             )}
@@ -338,10 +321,32 @@ export function App() {
                 snapshot={snapshot}
               />
             )}
-            {activeTab === 'events' && (
+            {activeTab === 'cgpa' && (
+              <CgpaSummaryCard lang={lang} semesters={snapshot.semesters} />
+            )}
+            {activeTab === 'backlogs' && (
+              <ArrearsCard lang={lang} arrears={snapshot.arrears} />
+            )}
+            {activeTab === 'exams' && (
               <EventsView lang={lang} portalData={portalData} />
             )}
-            {activeTab === 'msg' && (
+            {activeTab === 'calendar' && (
+              <CalendarView
+                lang={lang}
+                portalData={portalData}
+                snapshot={snapshot}
+              />
+            )}
+            {activeTab === 'alerts' && (
+              <AlertsView
+                lang={lang}
+                alerts={alerts}
+                onMarkAllRead={handleMarkAllAlertsRead}
+                onSelectAlert={handleSelectAlert}
+                onNavigate={handleNavigate}
+              />
+            )}
+            {activeTab === 'contacts' && (
               <MessagesView
                 lang={lang}
                 isOffline={isOffline}
@@ -361,9 +366,6 @@ export function App() {
               >
                 {t.logout}
               </button>
-              <div className={`muted ${tamClass}`} style={{ fontSize: 12 }}>
-                {t.sampleNotice}
-              </div>
             </div>
           </>
         )}

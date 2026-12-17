@@ -7,8 +7,6 @@ import type {
   ParentPortalDataset,
 } from '../types';
 import { calcPct, statusTier } from '../utils/attendance';
-import { ArrearsCard } from './ArrearsCard';
-import { CgpaSummaryCard } from './CgpaSummaryCard';
 
 interface MarksViewProps {
   lang: Lang;
@@ -44,13 +42,11 @@ export function MarksView({ lang, portalData, snapshot }: MarksViewProps) {
 
   return (
     <div className="anim-stagger">
-      <CgpaSummaryCard
-        lang={lang}
-        semesters={snapshot.semesters}
-      />
+      <h1 className={tamClass} style={{ fontSize: 24, fontWeight: 800, margin: '0 0 12px' }}>
+        {t.tileMarks}
+      </h1>
 
       <div className="card">
-        <h2 className={tamClass}>📝 {t.mTitle}</h2>
         <div className="tabs" role="tablist" aria-label={t.mTitle}>
           {EXAM_TABS.map((tab) => (
             <button
@@ -62,10 +58,6 @@ export function MarksView({ lang, portalData, snapshot }: MarksViewProps) {
               onClick={() => setActiveExam(tab.key)}
             >
               {t[tab.labelKey]}
-              <br />
-              <small>
-                {t.outOf} {tab.max}
-              </small>
             </button>
           ))}
         </div>
@@ -79,9 +71,7 @@ export function MarksView({ lang, portalData, snapshot }: MarksViewProps) {
               <div className="row">
                 <span className={tamClass} style={{ fontWeight: 700 }}>
                   {pickText(sub, lang)}
-                  <span className="grade-badge">
-                    {t.gradeLabel}: {sub.grade}
-                  </span>
+                  <span className="grade-badge">{sub.grade}</span>
                 </span>
                 <span className={`pill ${tier}`}>
                   {scored} / {max}
@@ -110,8 +100,6 @@ export function MarksView({ lang, portalData, snapshot }: MarksViewProps) {
           </span>
         </div>
       </div>
-
-      <ArrearsCard lang={lang} arrears={snapshot.arrears} />
     </div>
   );
 }

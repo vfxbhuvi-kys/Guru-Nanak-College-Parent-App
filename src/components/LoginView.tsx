@@ -1,4 +1,3 @@
-import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { SAMPLE_ACCOUNTS } from '../data/sampleStudents';
 import { TRANSLATIONS, pickText } from '../data/translations';
@@ -32,42 +31,30 @@ export function LoginView({
   const tamClass = lang === 'ta' ? 'tam' : '';
 
   const [role, setRole] = useState<UserRole>('parent');
-  const [username, setUsername] = useState(initialUsername);
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [regInput, setRegInput] = useState(initialUsername || '23UCS017');
+  const [pinInput, setPinInput] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   function switchRole(nextRole: UserRole) {
     setRole(nextRole);
     setError('');
-    if (nextRole === 'teacher') {
-      setUsername(TEACHER_DEMO_CREDENTIALS.username);
-      setPassword('');
-    } else {
-      setUsername(initialUsername);
-      setPassword('');
-    }
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!username.trim() || !password) {
-      setError(t.wrongCredentials);
-      return;
-    }
     setSubmitting(true);
     try {
       if (role === 'teacher') {
-        const ok = await onAuthenticateTeacher(username.trim(), password);
+        const ok = await onAuthenticateTeacher(pinInput.trim(), '');
         if (!ok) {
-          setError(t.wrongCredentials);
+          setError(t.teacherPinWrong);
           return;
         }
         setError('');
         onTeacherSuccess();
       } else {
-        const regNo = await onAuthenticateParent(username.trim(), password);
+        const regNo = await onAuthenticateParent(regInput.trim(), '');
         if (!regNo) {
           setError(t.wrongCredentials);
           return;
@@ -81,138 +68,115 @@ export function LoginView({
   }
 
   return (
-    <div className={`login anim-stagger ${tamClass}`}>
-      <div className="big-logo">GN</div>
-      <h1>{role === 'teacher' ? t.teacherLogin : t.login}</h1>
-      <div className="muted">
+    <div className={`login anim-stagger ${tamClass}`} style={{ textAlign: 'left', padding: '8px 2px' }}>
+      <div className="role-switch" role="tablist" aria-label="Account type">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={role === 'parent'}
+          className={role === 'parent' ? 'on' : ''}
+          onClick={() => switchRole('parent')}
+        >
+          {t.parentRole}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={role === 'teacher'}
+          className={role === 'teacher' ? 'on' : ''}
+          onClick={() => switchRole('teacher')}
+        >
+          {t.teacherRole}
+        </button>
+      </div>
+
+      <h1 style={{ fontSize: 26, fontWeight: 800, margin: '10px 0 4px' }}>
+        {role === 'teacher' ? t.teacherLogin : t.login}
+      </h1>
+      <div className="muted" style={{ marginBottom: 16 }}>
         {role === 'teacher' ? t.teacherLoginSub : t.loginSub}
       </div>
 
-      <div className="card">
-        <div className="role-switch" role="tablist" aria-label="Account type">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={role === 'parent'}
-            className={role === 'parent' ? 'on' : ''}
-            onClick={() => switchRole('parent')}
-          >
-            {t.parentRole}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={role === 'teacher'}
-            className={role === 'teacher' ? 'on' : ''}
-            onClick={() => switchRole('teacher')}
-          >
-            {t.teacherRole}
-          </button>
-        </div>
-
+      <div className="card" style={{ marginTop: 0 }}>
         <form onSubmit={handleSubmit}>
-          <label className="field-label" htmlFor="username">
-            {role === 'teacher' ? 'Username' : t.usernameLbl}
-          </label>
-          <input
-            id="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder={
-              role === 'teacher'
-                ? TEACHER_DEMO_CREDENTIALS.username
-                : t.usernamePlaceholder
-            }
-            autoCapitalize={role === 'teacher' ? 'none' : 'characters'}
-            autoComplete="username"
-          />
-
-          <label className="field-label" htmlFor="password">
-            {t.passwordLbl}
-          </label>
-          <div className="password-field-wrap">
-            <input
-              id="password"
-              type={showPassword ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder={t.passwordPlaceholder}
-              autoComplete="current-password"
-              style={{ paddingRight: 44 }}
-            />
-            <button
-              type="button"
-              className="password-eye-btn"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-            >
-              {showPassword ? (
-                <EyeOff size={18} aria-hidden="true" />
-              ) : (
-                <Eye size={18} aria-hidden="true" />
-              )}
-            </button>
-          </div>
-
-          {role === 'teacher' && <div className="help">{t.teacherHint}</div>}
+          {role === 'parent' ? (
+            <>
+              <label className="field-label" htmlFor="reg-login" style={{ marginTop: 0 }}>
+                {t.regInputLbl}
+              </label>
+              <input
+                id="reg-login"
+                value={regInput}
+                onChange={(e) => setRegInput(e.target.value)}
+                placeholder={t.regInputPlaceholder}
+                autoCapitalize="characters"
+              />
+            </>
+          ) : (
+            <>
+              <label className="field-label" htmlFor="teacher-pin" style={{ marginTop: 0 }}>
+                {t.teacherPinLbl}
+              </label>
+              <input
+                id="teacher-pin"
+                inputMode="numeric"
+                maxLength={8}
+                value={pinInput}
+                onChange={(e) => setPinInput(e.target.value)}
+                placeholder={TEACHER_DEMO_CREDENTIALS.pin}
+                autoFocus
+              />
+            </>
+          )}
 
           <div className="err">{error}</div>
-          <div style={{ marginTop: 8 }}>
-            <button className="btn" type="submit" disabled={submitting}>
-              {t.signInBtn}
+          <div style={{ marginTop: 6 }}>
+            <button
+              className="btn"
+              type="submit"
+              disabled={submitting}
+              style={{ borderRadius: 999 }}
+            >
+              {t.continueBtn}
             </button>
           </div>
-
-          {role === 'teacher' && (
-            <div style={{ marginTop: 10 }}>
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ width: '100%' }}
-                onClick={onTeacherSuccess}
-              >
-                {t.openTeacherAdmin}
-              </button>
-            </div>
-          )}
         </form>
       </div>
 
-      <div className="card sample-login-card">
-        <div className="sample-banner-tag">{t.sampleProfileTag}</div>
-        <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 4 }}>
-          {t.sampleAccountsTitle}
-        </div>
-        <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
-          {t.sampleAccountsHint}
-        </div>
+      {role === 'parent' && (
+        <div className="card sample-login-card">
+          <div className="sample-banner-tag">{t.sampleProfileTag}</div>
+          <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 4 }}>
+            {t.sampleAccountsTitle}
+          </div>
+          <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
+            {t.sampleAccountsHint}
+          </div>
 
-        <div className="sample-account-list">
-          {SAMPLE_ACCOUNTS.map((acc) => (
-            <div key={acc.reg} className="sample-account-row">
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 800, fontSize: 14 }}>
-                  {pickText(acc.dataset.student.name, lang)}{' '}
-                  <span className="sample-reg-pill">{acc.username}</span>
+          <div className="sample-account-list">
+            {SAMPLE_ACCOUNTS.map((acc) => (
+              <div key={acc.reg} className="sample-account-row">
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 800, fontSize: 14 }}>
+                    {pickText(acc.dataset.student.name, lang)}{' '}
+                    <span className="sample-reg-pill">{acc.reg}</span>
+                  </div>
+                  <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+                    {pickText(acc.perspective, lang)}
+                  </div>
                 </div>
-                <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-                  {pickText(acc.perspective, lang)}
-                </div>
-                <div className="muted" style={{ fontSize: 11, marginTop: 1 }}>
-                  Username: <b>{acc.username}</b> · Password: <b>{acc.password}</b>
-                </div>
+                <button
+                  type="button"
+                  className="sample-preview-btn"
+                  onClick={() => onParentSuccess(acc.reg)}
+                >
+                  {t.useSample}
+                </button>
               </div>
-              <button
-                type="button"
-                className="sample-preview-btn"
-                onClick={() => onParentSuccess(acc.reg)}
-              >
-                {t.useSample}
-              </button>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

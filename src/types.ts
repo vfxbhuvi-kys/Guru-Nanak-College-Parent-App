@@ -4,7 +4,17 @@ export type ThemeMode = 'auto' | 'light' | 'dark';
 
 export type UserRole = 'parent' | 'teacher';
 
-export type TabId = 'home' | 'marks' | 'att' | 'events' | 'msg' | 'admin';
+export type TabId =
+  | 'home'
+  | 'marks'
+  | 'att'
+  | 'cgpa'
+  | 'backlogs'
+  | 'exams'
+  | 'calendar'
+  | 'alerts'
+  | 'contacts'
+  | 'admin';
 
 export type MarkCategory = 'in' | 'mo' | 'un' | 'sem';
 

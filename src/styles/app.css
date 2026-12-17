@@ -213,13 +213,14 @@ body {
   }
 }
 
-/* Crisp Uber Black Header */
+/* Crisp Minimal White Header matching reference video */
 header.app-header {
-  background: #000000;
-  color: #ffffff;
-  padding: 16px 16px 18px;
+  background: var(--card);
+  color: var(--text);
+  padding: 14px 16px;
   position: relative;
   overflow: hidden;
+  border-bottom: 1px solid var(--line);
   transition: padding-top 0.25s ease;
 }
 
@@ -229,12 +230,14 @@ header.app-header.with-island {
 
 :root[data-theme='dark'] header.app-header {
   background: #0a0a0a;
+  color: #ffffff;
   border-bottom: 1px solid var(--line);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) header.app-header {
     background: #0a0a0a;
+    color: #ffffff;
     border-bottom: 1px solid var(--line);
   }
 }
@@ -256,16 +259,28 @@ header.app-header.with-island {
 }
 
 .logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: #ffffff;
-  color: #000000;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #000000;
+  color: #ffffff;
   display: grid;
   place-items: center;
   font-weight: 800;
-  font-size: 14px;
+  font-size: 13px;
   flex-shrink: 0;
+}
+
+:root[data-theme='dark'] .logo {
+  background: #ffffff;
+  color: #000000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .logo {
+    background: #ffffff;
+    color: #000000;
+  }
 }
 
 .clg {
@@ -276,10 +291,7 @@ header.app-header.with-island {
 }
 
 .clg small {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: #a6a6a6;
+  display: none;
 }
 
 .header-controls {
@@ -290,9 +302,9 @@ header.app-header.with-island {
 }
 
 .icon-btn {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  border: 1px solid var(--line);
+  background: var(--card-elev);
+  color: var(--text);
   width: 34px;
   height: 34px;
   border-radius: 999px;
@@ -304,22 +316,23 @@ header.app-header.with-island {
 }
 
 .icon-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--line);
 }
 
 .seg2 {
   display: inline-flex;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--card-elev);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 3px;
+  padding: 2px;
   flex-shrink: 0;
 }
 
 .seg2 button {
   border: 0;
   background: transparent;
-  color: #d4d4d4;
-  padding: 4px 9px;
+  color: var(--muted);
+  padding: 4px 10px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
@@ -328,8 +341,20 @@ header.app-header.with-island {
 }
 
 .seg2 button.on {
+  background: #000000;
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .seg2 button.on {
   background: #ffffff;
   color: #000000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .seg2 button.on {
+    background: #ffffff;
+    color: #000000;
+  }
 }
 
 main {
@@ -2165,4 +2190,163 @@ textarea {
     animation: none !important;
     transition: none !important;
   }
+}
+
+
+/* 3x3 Square Icon Grid matching reference video */
+.icon-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.grid-app-tile {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 8px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  position: relative;
+}
+
+.grid-app-tile:hover {
+  border-color: var(--text);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.07);
+}
+
+.grid-app-tile:active {
+  transform: scale(0.95);
+}
+
+.grid-app-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--card-elev);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+
+.grid-app-label {
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.grid-app-dot {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+
+/* CGPA Vertical Bar Chart matching reference video */
+.cgpa-bars-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  height: 130px;
+  padding: 12px 4px 4px;
+}
+
+.cgpa-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.cgpa-bar-val {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.cgpa-bar-rect {
+  width: 100%;
+  max-width: 56px;
+  border-radius: 8px;
+  background: #000000;
+  transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme='dark'] .cgpa-bar-rect {
+  background: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .cgpa-bar-rect {
+    background: #ffffff;
+  }
+}
+
+.cgpa-bar-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Teacher Student List & 2x2 Marks Grid matching reference video */
+.teacher-student-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text);
+  transition: background 0.12s ease;
+}
+
+.teacher-student-row:last-child {
+  border-bottom: 0;
+}
+
+.teacher-student-row:hover {
+  background: var(--card-elev);
+}
+
+.marks-edit-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.marks-edit-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.marks-edit-field input {
+  padding: 10px 12px;
+  font-weight: 800;
+  border-radius: 12px;
 }

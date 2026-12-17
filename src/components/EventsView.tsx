@@ -36,6 +36,10 @@ export function EventsView({ lang, portalData }: EventsViewProps) {
 
   return (
     <div className="anim-stagger">
+      <h1 className={tamClass} style={{ fontSize: 24, fontWeight: 800, margin: '0 0 12px' }}>
+        {t.tileExams}
+      </h1>
+
       <div className="card">
         <h2 className={tamClass}>🤝 {t.ptmTitle}</h2>
 

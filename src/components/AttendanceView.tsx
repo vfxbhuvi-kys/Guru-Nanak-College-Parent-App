@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronDown } from 'lucide-react';
 import { useState } from 'react';
-import { MONTHS, TRANSLATIONS, WEEKDAYS, pickText } from '../data/translations';
+import { MONTHS, TRANSLATIONS, pickText } from '../data/translations';
 import type { Lang, OfflineSnapshot, ParentPortalDataset } from '../types';
 import {
   calcPct,
@@ -32,8 +32,6 @@ export function AttendanceView({
   );
 
   const [selectedMonth, setSelectedMonth] = useState('2026-11');
-  const [calMonth, setCalMonth] = useState('2026-12');
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
   const [selY, selM] = selectedMonth.split('-').map(Number);
   const daysInSelectedMonth = new Date(selY, selM, 0).getDate();
@@ -71,72 +69,47 @@ export function AttendanceView({
     )
   );
 
-  const [year, month] = calMonth.split('-').map(Number);
-  const firstWeekday = new Date(year, month - 1, 1).getDay();
-  const daysInMonth = new Date(year, month, 0).getDate();
-
-  function shiftMonth(delta: number) {
-    const dt = new Date(year, month - 1 + delta, 1);
-    setCalMonth(
-      `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`
-    );
-    setSelectedDay(null);
-  }
-
-  let dayDetailContent = <span className="muted">{t.tapDay}</span>;
-  if (selectedDay) {
-    const st = getDayStatus(
-      selectedDay,
-      snapshot.absentDates,
-      portalData.today,
-      portalData.holidays
-    );
-    const [yy, mm, dd] = selectedDay.split('-').map(Number);
-    const holidayObj = portalData.holidays[selectedDay];
-    const label =
-      st === 'holiday'
-        ? holidayObj
-          ? pickText(holidayObj, lang)
-          : t.holiday
-        : st === 'present'
-          ? t.present
-          : st === 'absent'
-            ? t.absent
-            : '';
-    const colorClass =
-      st === 'absent' ? 'low' : st === 'present' ? 'good' : 'mid';
-    dayDetailContent = (
-      <>
-        {dd} {MONTHS[lang][mm - 1]} {yy}:{' '}
-        <span className={colorClass}>{label}</span>
-      </>
-    );
-  }
-
   return (
     <div className="anim-stagger">
+      <h1 className={tamClass} style={{ fontSize: 24, fontWeight: 800, margin: '0 0 12px' }}>
+        {t.tileAtt}
+      </h1>
+
       <div className="card" style={{ textAlign: 'center' }}>
         <div className={`muted ${tamClass}`}>{t.overall}</div>
         <div className={`pct ${statusTier(summary.effectivePct)}`}>
           {summary.effectivePct}%
         </div>
-        <div className={`muted ${tamClass}`}>{t.effective}</div>
-        <div style={{ marginTop: 8 }} className={tamClass}>
-          <span className={`chip ${summary.withheld ? 'bad' : 'ok'}`}>
-            {t.withheld}: {summary.withheld ? t.days : t.none}
-          </span>
-          <span className="chip ok">
-            {t.condo}: +{summary.condonationDays} {t.days}
-          </span>
-          <span className="chip n">
-            {t.recorded}: {summary.recordedPct}%
-          </span>
+        <div className={`muted ${tamClass}`} style={{ marginTop: 4, fontSize: 13 }}>
+          {t.condo}: +{summary.condonationDays} · {t.recorded} {summary.recordedPct}%
         </div>
-        {summary.condonationDays > 0 && (
-          <div className={`muted ${tamClass}`} style={{ marginTop: 6, fontSize: 12 }}>
-            {pickText(portalData.attendance.condonationNote, lang)}
+        {summary.withheld && (
+          <div style={{ marginTop: 6 }}>
+            <span className="chip bad">{t.withheld}</span>
           </div>
         )}
+      </div>
+
+      <div className="card">
+        <h2 className={tamClass}>{t.aSub}</h2>
+        {snapshot.subjects.map((sub) => {
+          const p = calcPct(sub.att[0], sub.att[1]);
+          const isNear = p >= 75 && p <= 79;
+          const tier = isNear ? 'mid' : statusTier(p);
+          return (
+            <div key={sub.code} className="item">
+              <div className="row">
+                <span className={tamClass} style={{ fontWeight: 700 }}>
+                  {pickText(sub, lang)}
+                </span>
+                <span className={`pill ${tier}`}>{p}%</span>
+              </div>
+              <div className={`bar ${tier === 'good' ? '' : tier}`}>
+                <div style={{ width: `${p}%` }} />
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       <div className="card period-table-card">
@@ -219,97 +192,6 @@ export function AttendanceView({
             ))}
           </div>
         </div>
-      </div>
-
-      <div className="card">
-        <h2 className={tamClass}>📊 {t.aSub}</h2>
-        {snapshot.subjects.map((sub) => {
-          const p = calcPct(sub.att[0], sub.att[1]);
-          const isNear = p >= 75 && p <= 79;
-          const tier = isNear ? 'mid' : statusTier(p);
-          return (
-            <div key={sub.code} className="item">
-              <div className="row">
-                <span className={tamClass} style={{ fontWeight: 700 }}>
-                  {pickText(sub, lang)}
-                </span>
-                <span className={`pill ${tier}`}>{p}%</span>
-              </div>
-              <div className={`bar ${tier === 'good' ? '' : tier}`}>
-                <div style={{ width: `${p}%` }} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="card">
-        <h2 className={tamClass}>📅 {t.aCal}</h2>
-        <div className="monthnav">
-          <button type="button" onClick={() => shiftMonth(-1)} className={tamClass}>
-            {t.prev}
-          </button>
-          <b className={tamClass}>
-            {MONTHS[lang][month - 1]} {year}
-          </b>
-          <button type="button" onClick={() => shiftMonth(1)} className={tamClass}>
-            {t.next}
-          </button>
-        </div>
-
-        <div className={`cal ${tamClass}`}>
-          {WEEKDAYS[lang].map((wd) => (
-            <div key={wd} className="dh">
-              {wd}
-            </div>
-          ))}
-          {Array.from({ length: firstWeekday }).map((_, idx) => (
-            <button
-              key={`blank-${idx}`}
-              type="button"
-              className="blank"
-              disabled
-              aria-hidden="true"
-            />
-          ))}
-          {Array.from({ length: daysInMonth }).map((_, idx) => {
-            const d = idx + 1;
-            const dateKey = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-            const st = getDayStatus(
-              dateKey,
-              snapshot.absentDates,
-              portalData.today,
-              portalData.holidays
-            );
-            const clsMap = {
-              present: 'p',
-              absent: 'a',
-              holiday: 'h',
-              future: 'f',
-            };
-            const isToday = dateKey === portalData.today;
-            const isSelected = dateKey === selectedDay;
-            return (
-              <button
-                key={dateKey}
-                type="button"
-                className={`${clsMap[st]} ${isToday ? 'today' : ''} ${isSelected ? 'selected' : ''}`}
-                disabled={st === 'future'}
-                aria-label={`${d} ${MONTHS[lang][month - 1]} ${year}`}
-                onClick={() => setSelectedDay(dateKey)}
-              >
-                {d}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className={`legend ${tamClass}`}>
-          <span className="lp">{t.legP}</span>
-          <span className="la">{t.legA}</span>
-          <span className="lh">{t.legH}</span>
-        </div>
-        <div className={`dayinfo ${tamClass}`}>{dayDetailContent}</div>
       </div>
     </div>
   );

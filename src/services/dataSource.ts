@@ -9,6 +9,7 @@ import { storage } from '../utils/storage';
 import { mapExternalPayloadToDataset } from './mappers';
 
 export const TEACHER_DEMO_CREDENTIALS = {
+  pin: '1234',
   username: 'teacher',
   password: 'admin123',
 };
@@ -22,12 +23,14 @@ export const prototypeDataSource: ParentDataSource = {
     const cleanUser = username.trim().toUpperCase();
     const match = SAMPLE_ACCOUNTS.find(
       (acc) =>
-        acc.username.toUpperCase() === cleanUser && acc.password === password
+        acc.username.toUpperCase() === cleanUser &&
+        (!password || acc.password === password)
     );
     return match ? match.reg : null;
   },
   async authenticateTeacher(username: string, password: string) {
     const clean = username.trim().toLowerCase();
+    if (clean === TEACHER_DEMO_CREDENTIALS.pin) return true;
     return (
       clean === TEACHER_DEMO_CREDENTIALS.username &&
       password === TEACHER_DEMO_CREDENTIALS.password

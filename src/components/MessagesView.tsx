@@ -33,10 +33,6 @@ export function MessagesView({
   const [subjectIndex, setSubjectIndex] = useState(0);
   const [draft, setDraft] = useState('');
 
-  const classTeacher =
-    portalData.contacts.find((c) => c.isMobile) ?? portalData.contacts[0];
-  const teacherTel = classTeacher ? classTeacher.phone.replace(/\s+/g, '') : '';
-  const teacherWa = classTeacher ? classTeacher.phone.replace(/\D/g, '') : '';
   const encodedMsg = encodeURIComponent(
     t.waGreeting(
       pickText(portalData.student.name, lang),
@@ -93,41 +89,56 @@ export function MessagesView({
 
   return (
     <div className="anim-stagger">
-      {classTeacher && (
-        <div className="card">
-          <h2 className={tamClass}>☎️ {t.quickSupport}</h2>
-          <div className={tamClass} style={{ fontWeight: 700 }}>
-            {pickText(classTeacher.name, lang)} ·{' '}
-            <span className="muted">{classTeacher.phone}</span>
-          </div>
-          <div className="contact-actions" style={{ marginTop: 10 }}>
-            <a className={`contact-btn call-btn ${tamClass}`} href={`tel:${teacherTel}`}>
-              <Phone size={14} aria-hidden="true" />
-              {t.tapCall}
-            </a>
-            {classTeacher.isMobile && (
-              <>
-                <a
-                  className={`contact-btn wa-btn ${tamClass}`}
-                  href={`https://wa.me/${teacherWa}?text=${encodedMsg}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MessageCircle size={14} aria-hidden="true" />
-                  {t.tapWhatsapp}
+      <h1 className={tamClass} style={{ fontSize: 24, fontWeight: 800, margin: '0 0 12px' }}>
+        {t.tileContacts}
+      </h1>
+
+      <div className="card">
+        {portalData.contacts.map((c) => {
+          const telDigits = c.phone.replace(/\s+/g, '');
+          const waDigits = c.phone.replace(/\D/g, '');
+          return (
+            <div key={c.phone} className="contact-row">
+              <div className="row">
+                <div>
+                  <div style={{ fontWeight: 700 }} className={tamClass}>
+                    {pickText(c.role, lang)} · {pickText(c.name, lang)}
+                  </div>
+                  <div className="ph-inline" style={{ fontSize: 13, marginTop: 2 }}>
+                    {c.phone}
+                  </div>
+                </div>
+              </div>
+              <div className="contact-actions">
+                <a className={`contact-btn call-btn ${tamClass}`} href={`tel:${telDigits}`}>
+                  <Phone size={14} aria-hidden="true" />
+                  {t.tapCall}
                 </a>
-                <a
-                  className={`contact-btn sms-btn ${tamClass}`}
-                  href={`sms:${teacherTel}?body=${encodedMsg}`}
-                >
-                  <Smartphone size={14} aria-hidden="true" />
-                  {t.tapSms}
-                </a>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+                {c.isMobile && (
+                  <>
+                    <a
+                      className={`contact-btn wa-btn ${tamClass}`}
+                      href={`https://wa.me/${waDigits}?text=${encodedMsg}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <MessageCircle size={14} aria-hidden="true" />
+                      {t.tapWhatsapp}
+                    </a>
+                    <a
+                      className={`contact-btn sms-btn ${tamClass}`}
+                      href={`sms:${telDigits}?body=${encodedMsg}`}
+                    >
+                      <Smartphone size={14} aria-hidden="true" />
+                      {t.tapSms}
+                    </a>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
       <div className="card">
         <h2 className={tamClass}>💬 {t.mgTitle}</h2>
@@ -206,20 +217,6 @@ export function MessagesView({
             </button>
           </div>
         </form>
-      </div>
-
-      <div className="card">
-        <h2 className={tamClass}>🤝 {t.ptmInMsg}</h2>
-        <div className={`kv ${tamClass}`} style={{ marginTop: 0 }}>
-          <span>{t.ptmDateLabel}</span>
-          <b>{pickText(portalData.ptmInfo.date, lang)}</b>
-          <span>{t.ptmTimeLabel}</span>
-          <b>{pickText(portalData.ptmInfo.time, lang)}</b>
-          <span>{t.ptmTeacherLabel}</span>
-          <b>{pickText(portalData.ptmInfo.teacher, lang)}</b>
-          <span>{t.ptmVenueLabel}</span>
-          <b>{pickText(portalData.ptmInfo.venue, lang)}</b>
-        </div>
       </div>
     </div>
   );
