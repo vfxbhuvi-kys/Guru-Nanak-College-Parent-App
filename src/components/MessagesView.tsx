@@ -30,6 +30,7 @@ export function MessagesView({
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
 
+  const [expandedContact, setExpandedContact] = useState<string | null>(null);
   const [subjectIndex, setSubjectIndex] = useState(0);
   const [draft, setDraft] = useState('');
 
@@ -108,17 +109,30 @@ export function MessagesView({
           const waDigits = c.phone.replace(/\D/g, '');
           return (
             <div key={c.phone} className="contact-row">
-              <div className="row">
-                <div>
-                  <div style={{ fontWeight: 700 }} className={tamClass}>
+              <button
+                type="button"
+                className="contact-reveal-btn"
+                aria-expanded={expandedContact === c.phone}
+                onClick={() => setExpandedContact((current) => current === c.phone ? null : c.phone)}
+              >
+                <span>
+                  <span style={{ display: 'block', fontWeight: 700 }} className={tamClass}>
                     {pickText(c.role, lang)} · {pickText(c.name, lang)}
-                  </div>
-                  <div className="ph-inline" style={{ fontSize: 13, marginTop: 2 }}>
+                  </span>
+                  <span className="muted" style={{ fontSize: 12 }}>
+                    {expandedContact === c.phone
+                      ? (lang === 'ta' ? 'தொலைபேசி எண்ணை மறைக்க தட்டவும்' : 'Tap to hide phone number')
+                      : (lang === 'ta' ? 'எண்ணைப் பார்க்க தட்டவும்' : 'Tap to view phone number')}
+                  </span>
+                </span>
+                <span className="contact-reveal-icon" aria-hidden="true">{expandedContact === c.phone ? '−' : '+'}</span>
+              </button>
+              {expandedContact === c.phone && (
+                <>
+                  <div className="ph-inline" style={{ fontSize: 15, marginTop: 10 }}>
                     {c.phone}
                   </div>
-                </div>
-              </div>
-              <div className="contact-actions">
+                  <div className="contact-actions">
                 <a className={`contact-btn call-btn ${tamClass}`} href={`tel:${telDigits}`}>
                   <Phone size={14} aria-hidden="true" />
                   {t.tapCall}
@@ -143,7 +157,9 @@ export function MessagesView({
                     </a>
                   </>
                 )}
-              </div>
+                  </div>
+                </>
+              )}
             </div>
           );
         })}
