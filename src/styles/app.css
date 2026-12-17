@@ -2350,3 +2350,49 @@ textarea {
   font-weight: 800;
   border-radius: 12px;
 }
+
+
+/* Clear separation between college contact details and parent messages */
+.contact-section,
+.message-section {
+  margin-bottom: 18px;
+}
+
+.section-heading {
+  margin: 0 2px 10px;
+}
+
+.section-heading h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.section-heading p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.contact-details-card {
+  padding: 4px 16px;
+}
+
+.message-history-card,
+.message-compose-card {
+  margin-top: 12px;
+}
+
+.contact-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.contact-row .row {
+  align-items: flex-start;
+}
+
+.contact-actions {
+  padding-top: 2px;
+}
