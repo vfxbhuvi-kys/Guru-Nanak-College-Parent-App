@@ -35,9 +35,7 @@ export function Header({
     <header className={`app-header ${hasDynamicIsland ? 'with-island' : ''}`}>
       <div className="top">
         <div className="brand">
-          <div className="logo" aria-label="College logo">
-            GN
-          </div>
+          <img className="logo" src="/icon.svg" alt="Guru Nanak College emblem" />
           <div className={`clg ${tamClass}`}>
             {pickText(collegeName, lang)}
             <small>{t.collegeTag}</small>
