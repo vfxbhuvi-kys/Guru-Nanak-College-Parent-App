@@ -7,6 +7,7 @@ import { CalendarView } from './components/CalendarView';
 import { CgpaSummaryCard } from './components/CgpaSummaryCard';
 import { DynamicIsland } from './components/DynamicIsland';
 import { EventsView } from './components/EventsView';
+import { FeedbackView } from './components/FeedbackView';
 import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { LoginView } from './components/LoginView';
@@ -346,6 +347,7 @@ export function App() {
                 onNavigate={handleNavigate}
               />
             )}
+            {activeTab === 'feedback' && <FeedbackView lang={lang} studentName={portalData.student.name} />}
             {activeTab === 'contacts' && (
               <MessagesView
                 lang={lang}
