@@ -350,7 +350,6 @@ export function App() {
             {activeTab === 'feedback' && (
               <FeedbackView
                 lang={lang}
-                studentName={portalData.student.name}
                 isOffline={isOffline}
                 portalData={portalData}
                 alerts={alerts}
