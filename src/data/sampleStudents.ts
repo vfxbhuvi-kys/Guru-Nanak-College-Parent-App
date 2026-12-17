@@ -12,8 +12,8 @@ export interface SampleAccountSummary {
 const ARJUN_DATA: ParentPortalDataset = {
   ...COLLEGE_DATA,
   student: {
-    name: { en: 'Arjun Karthik', ta: 'அர்ஜுன் கார்த்திக்' },
-    initials: 'AK',
+    name: { en: 'Siddharth', ta: 'சித்தார்த்' },
+    initials: 'S',
     dept: { en: 'B.B.A Business Administration', ta: 'பி.பி.ஏ வணிக நிர்வாகம்' },
     year: { en: 'Year 1 · Semester 1', ta: '1ஆம் ஆண்டு · செமஸ்டர் 1' },
     roll: '42',
@@ -112,7 +112,7 @@ const ARJUN_DATA: ParentPortalDataset = {
         ta: 'செமஸ்டர் 1 சிறப்புத் தேர்ச்சி (SGPA 9.05)',
       },
       body: {
-        en: 'Arjun Karthik achieved 94% attendance and O/A+ grades across all 5 subjects.',
+        en: 'Siddharth achieved 94% attendance and O/A+ grades across all 5 subjects.',
         ta: 'அர்ஜுன் கார்த்திக் 94% வருகையும் அனைத்துப் பாடங்களிலும் O/A+ தரமும் பெற்றுள்ளார்.',
       },
       time: 'Today · 10:00 AM',
@@ -176,8 +176,8 @@ const ARJUN_DATA: ParentPortalDataset = {
 const SNEHA_DATA: ParentPortalDataset = {
   ...COLLEGE_DATA,
   student: {
-    name: { en: 'Sneha Lakshmi', ta: 'சினேகா லட்சுமி' },
-    initials: 'SL',
+    name: { en: 'Bhuvanesh', ta: 'புவனேஷ்' },
+    initials: 'B',
     dept: { en: 'B.Com General', ta: 'பி.காம் பொது' },
     year: { en: 'Year 3 · Semester 5', ta: '3ஆம் ஆண்டு · செமஸ்டர் 5' },
     roll: '108',
@@ -354,8 +354,8 @@ const SNEHA_DATA: ParentPortalDataset = {
 const VIGNESH_DATA: ParentPortalDataset = {
   ...COLLEGE_DATA,
   student: {
-    name: { en: 'Vignesh Kumar', ta: 'விக்னேஷ் குமார்' },
-    initials: 'VK',
+    name: { en: 'Dominic Samuel', ta: 'டொமினிக் சாமுவேல்' },
+    initials: 'DS',
     dept: { en: 'B.Sc Electronics & Comm.', ta: 'பி.எஸ்சி மின்னணுவியல்' },
     year: { en: 'Year 2 · Semester 4', ta: '2ஆம் ஆண்டு · செமஸ்டர் 4' },
     roll: '29',
@@ -565,8 +565,8 @@ const VIGNESH_DATA: ParentPortalDataset = {
 const DIVYA_DATA: ParentPortalDataset = {
   ...COLLEGE_DATA,
   student: {
-    name: { en: 'Divya Darshini', ta: 'திவ்யா தர்ஷினி' },
-    initials: 'DD',
+    name: { en: 'Vijay', ta: 'விஜய்' },
+    initials: 'V',
     dept: { en: 'B.Sc Biotechnology', ta: 'பி.எஸ்சி உயிரித் தொழில்நுட்பம்' },
     year: { en: 'Year 1 · Semester 2', ta: '1ஆம் ஆண்டு · செமஸ்டர் 2' },
     roll: '15',
