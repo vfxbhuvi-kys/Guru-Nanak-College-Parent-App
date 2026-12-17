@@ -18,8 +18,8 @@ export const COLLEGE_DATA = {
     ta: 'குரு நானக் கல்லூரி',
   } satisfies LocalizedText,
   student: {
-    name: { en: 'Priya Ramesh', ta: 'பிரியா ரமேஷ்' } satisfies LocalizedText,
-    initials: 'PR',
+    name: { en: 'Naveen', ta: 'நவீன்' } satisfies LocalizedText,
+    initials: 'N',
     dept: {
       en: 'B.Sc Computer Science',
       ta: 'பி.எஸ்சி கணினி அறிவியல்',
