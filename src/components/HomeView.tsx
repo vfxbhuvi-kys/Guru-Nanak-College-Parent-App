@@ -48,6 +48,7 @@ export function HomeView({
     { tab: 'cgpa', icon: '📈', label: t.tileCgpa },
     { tab: 'backlogs', icon: '📘', label: t.tileBacklogs, badge: activeArrears > 0 },
     { tab: 'exams', icon: '🗓️', label: t.tileExams },
+    { tab: 'ptm', icon: '🤝', label: lang === 'ta' ? 'பெற்றோர் சந்திப்பு' : 'PTM' },
     { tab: 'calendar', icon: '📅', label: t.tileCalendar },
     { tab: 'alerts', icon: '🔔', label: t.tileAlerts, badge: unreadAlerts > 0 },
     { tab: 'contacts', icon: '☎️', label: t.tileContacts },
