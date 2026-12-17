@@ -12,6 +12,7 @@ import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { LoginView } from './components/LoginView';
 import { MarksView } from './components/MarksView';
+import { PtmView } from './components/PtmView';
 import { MessagesView } from './components/MessagesView';
 import { TeacherAdminView } from './components/TeacherAdminView';
 import { TRANSLATIONS } from './data/translations';
@@ -331,6 +332,7 @@ export function App() {
             {activeTab === 'exams' && (
               <EventsView lang={lang} portalData={portalData} />
             )}
+            {activeTab === 'ptm' && <PtmView lang={lang} portalData={portalData} />}
             {activeTab === 'calendar' && (
               <CalendarView
                 lang={lang}
