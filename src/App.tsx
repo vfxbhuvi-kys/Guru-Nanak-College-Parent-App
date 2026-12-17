@@ -347,7 +347,7 @@ export function App() {
                 onNavigate={handleNavigate}
               />
             )}
-            {activeTab === 'feedback' && <FeedbackView lang={lang} studentName={portalData.student.name} />}
+            <FeedbackView lang={lang} studentName={portalData.student.name} isOffline={isOffline} portalData={portalData} alerts={alerts} sentMessages={sentMessages} onSendMessage={handleSendMessage} onNotify={showToast} />
             {activeTab === 'contacts' && (
               <MessagesView
                 lang={lang}
