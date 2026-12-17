@@ -2396,3 +2396,210 @@ textarea {
 .contact-actions {
   padding-top: 2px;
 }
+
+
+/* Tap-to-reveal college contact numbers */
+.contact-reveal-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 4px 0;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.contact-reveal-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--card-elev);
+  border: 1px solid var(--line);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* Dedicated parent feedback page */
+.feedback-intro {
+  text-align: center;
+  padding: 8px 8px 18px;
+}
+
+.feedback-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 10px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--card-elev);
+  border: 1px solid var(--line);
+}
+
+.feedback-intro h1 {
+  font-size: 23px;
+  margin: 0 0 6px;
+  font-weight: 800;
+}
+
+.feedback-intro p {
+  margin: 0 auto;
+  max-width: 310px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.feedback-form-card h2,
+.feedback-history-heading h2 {
+  font-size: 17px;
+  font-weight: 800;
+  margin: 0 0 8px;
+}
+
+.feedback-student {
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.feedback-rating {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 10px;
+}
+
+.rating-star {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.rating-star.active {
+  color: #d99a13;
+}
+
+.feedback-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.feedback-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 14px;
+  min-height: 44px;
+  background: #000000;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+:root[data-theme='dark'] .feedback-submit {
+  background: #ffffff;
+  color: #000000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .feedback-submit {
+    background: #ffffff;
+    color: #000000;
+  }
+}
+
+.feedback-notice {
+  margin: 10px 0 0;
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.feedback-history {
+  margin-top: 18px;
+}
+
+.feedback-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 2px 10px;
+}
+
+.feedback-count {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--card-elev);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.feedback-entry {
+  margin-bottom: 9px;
+}
+
+.feedback-entry-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.feedback-category {
+  font-weight: 800;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--card-elev);
+}
+
+.feedback-entry-rating {
+  color: #d99a13;
+  letter-spacing: 2px;
+  margin-top: 10px;
+}
+
+.feedback-entry-rating span {
+  color: var(--line);
+}
+
+.feedback-entry p {
+  margin: 6px 0 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.feedback-storage-note {
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
+  padding: 0 8px;
+}
