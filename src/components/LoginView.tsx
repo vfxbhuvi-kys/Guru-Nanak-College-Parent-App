@@ -62,10 +62,11 @@ export function LoginView({
 
   return (
     <div className={`login anim-stagger ${tamClass}`} style={{ padding: '28px 4px 20px', textAlign: 'center' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 24 }}>
+      <div className="login-brand" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 24 }}>
         <img
           src="/icon.svg"
           alt="Guru Nanak College logo"
+          className="login-emblem"
           style={{ width: 88, height: 88, objectFit: 'contain', marginBottom: 14 }}
         />
         <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 5px' }}>Guru Nanak College</h1>
@@ -74,7 +75,7 @@ export function LoginView({
         </p>
       </div>
 
-      <div className="role-switch" role="tablist" aria-label="Choose login type">
+      <div className="role-switch login-role-switch" role="tablist" aria-label="Choose login type">
         <button
           type="button"
           role="tab"
@@ -103,7 +104,7 @@ export function LoginView({
           {role === 'teacher' ? t.teacherLoginSub : t.loginSub}
         </p>
 
-        <div className="card" style={{ marginTop: 0 }}>
+        <div className="card login-form-glass" style={{ marginTop: 0 }}>
           <form onSubmit={handleSubmit}>
             {role === 'parent' ? (
               <>
@@ -142,7 +143,7 @@ export function LoginView({
       </div>
 
       {role === 'parent' && (
-        <details className="card sample-login-card" style={{ textAlign: 'left', marginTop: 14 }}>
+        <details className="card sample-login-card login-samples-glass" style={{ textAlign: 'left', marginTop: 14 }}>
           <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>
             {t.sampleAccountsTitle}
           </summary>
