@@ -93,7 +93,16 @@ export function MessagesView({
         {t.tileContacts}
       </h1>
 
-      <div className="card">
+      <section className="contact-section" aria-labelledby="contact-details-title">
+        <div className="section-heading">
+          <h2 id="contact-details-title" className={tamClass}>
+            {lang === 'ta' ? 'தொடர்பு விவரங்கள்' : 'Contact details'}
+          </h2>
+          <p className="muted">
+            {lang === 'ta' ? 'கல்லூரியை நேரடியாக தொடர்பு கொள்ளவும்' : 'Call or message the college using the details below.'}
+          </p>
+        </div>
+        <div className="card contact-details-card">
         {portalData.contacts.map((c) => {
           const telDigits = c.phone.replace(/\s+/g, '');
           const waDigits = c.phone.replace(/\D/g, '');
@@ -138,9 +147,19 @@ export function MessagesView({
             </div>
           );
         })}
-      </div>
+        </div>
+      </section>
 
-      <div className="card">
+      <section className="message-section" aria-labelledby="message-history-title">
+      <div className="section-heading">
+        <h2 id="message-history-title" className={tamClass}>
+          {lang === 'ta' ? 'செய்திகள்' : 'Messages'}
+        </h2>
+        <p className="muted">
+          {lang === 'ta' ? 'உங்கள் செய்தி உரையாடல்களையும் பதில்களையும் இங்கே பார்க்கலாம்.' : 'View your conversations and replies separately from college contact numbers.'}
+        </p>
+      </div>
+      <div className="card message-history-card">
         <h2 className={tamClass}>💬 {t.mgTitle}</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {thread.length > 0 ? (
@@ -182,7 +201,7 @@ export function MessagesView({
         </div>
       </div>
 
-      <div className="card">
+      <div className="card message-compose-card">
         <h2 className={tamClass}>✏️ {t.write}</h2>
         <form onSubmit={handleSubmit}>
           <label htmlFor="fsub" className={`field-label ${tamClass}`}>
@@ -218,6 +237,7 @@ export function MessagesView({
           </div>
         </form>
       </div>
+      </section>
     </div>
   );
 }
