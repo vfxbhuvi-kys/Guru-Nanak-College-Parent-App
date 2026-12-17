@@ -11,6 +11,7 @@ export type TabId =
   | 'cgpa'
   | 'backlogs'
   | 'exams'
+  | 'ptm'
   | 'calendar'
   | 'alerts'
   | 'contacts'
