@@ -41,28 +41,6 @@ export function EventsView({ lang, portalData }: EventsViewProps) {
       </h1>
 
       <div className="card">
-        <h2 className={tamClass}>🤝 {t.ptmTitle}</h2>
-
-        <div className={`kv ${tamClass}`} style={{ marginTop: 0 }}>
-          <span>{t.ptmDateLabel}</span>
-          <b>{pickText(portalData.ptmInfo.date, lang)}</b>
-          <span>{t.ptmTimeLabel}</span>
-          <b>{pickText(portalData.ptmInfo.time, lang)}</b>
-          <span>{t.ptmTeacherLabel}</span>
-          <b>{pickText(portalData.ptmInfo.teacher, lang)}</b>
-          <span>{t.ptmVenueLabel}</span>
-          <b>{pickText(portalData.ptmInfo.venue, lang)}</b>
-        </div>
-
-        <div
-          className={`note-box info ${tamClass}`}
-          style={{ marginTop: 12, marginBottom: 0 }}
-        >
-          {t.ptmNote}
-        </div>
-      </div>
-
-      <div className="card">
         <h2 className={tamClass}>📝 {t.examTimetableTitle}</h2>
 
         {portalData.examTimetable.map((ex) => {
