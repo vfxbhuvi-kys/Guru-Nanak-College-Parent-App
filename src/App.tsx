@@ -349,15 +349,7 @@ export function App() {
             )}
             <FeedbackView lang={lang} studentName={portalData.student.name} isOffline={isOffline} portalData={portalData} alerts={alerts} sentMessages={sentMessages} onSendMessage={handleSendMessage} onNotify={showToast} />
             {activeTab === 'contacts' && (
-              <MessagesView
-                lang={lang}
-                isOffline={isOffline}
-                portalData={portalData}
-                alerts={alerts}
-                sentMessages={sentMessages}
-                onSendMessage={handleSendMessage}
-                onNotify={showToast}
-              />
+              <MessagesView lang={lang} portalData={portalData} />
             )}
 
             <div className="footer-meta">
