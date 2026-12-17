@@ -53,10 +53,10 @@ export function MessagesView({ lang, portalData }: MessagesViewProps) {
                 {expanded && <>
                   <div className="ph-inline" style={{ fontSize: 15, marginTop: 10 }}>{c.phone}</div>
                   <div className="contact-actions">
-                    <a className={\`contact-btn call-btn \${tamClass}\`} href={\`tel:\${telDigits}\`}>{lang === 'ta' ? 'அழை' : 'Call'}</a>
+                    <a className={`contact-btn call-btn ${tamClass}`} href={`tel:${telDigits}`}>{lang === 'ta' ? 'அழை' : 'Call'}</a>
                     {c.isMobile && <>
-                      <a className={\`contact-btn wa-btn \${tamClass}\`} href={\`https://wa.me/\${waDigits}?text=\${encodedMsg}\`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
-                      <a className={\`contact-btn sms-btn \${tamClass}\`} href={\`sms:\${telDigits}?body=\${encodedMsg}\`}>SMS</a>
+                      <a className={`contact-btn wa-btn ${tamClass}`} href={`https://wa.me/${waDigits}?text=${encodedMsg}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                      <a className={`contact-btn sms-btn ${tamClass}`} href={`sms:${telDigits}?body=${encodedMsg}`}>SMS</a>
                     </>}
                   </div>
                 </>}
