@@ -324,7 +324,7 @@ export function App() {
               />
             )}
             {activeTab === 'cgpa' && (
-              <CgpaSummaryCard lang={lang} semesters={snapshot.semesters} />
+              <CgpaSummaryCard lang={lang} semesters={snapshot.semesters} subjects={snapshot.subjects} />
             )}
             {activeTab === 'backlogs' && (
               <ArrearsCard lang={lang} arrears={snapshot.arrears} />
