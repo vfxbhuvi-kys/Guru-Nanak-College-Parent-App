@@ -1,16 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" fill="#fff"/>
-<circle cx="256" cy="256" r="244" fill="#172b8b"/>
-<circle cx="256" cy="256" r="231" fill="none" stroke="#fff" stroke-width="5"/>
-<circle cx="256" cy="256" r="181" fill="none" stroke="#fff" stroke-width="4"/>
-<defs><path id="topArc" d="M 66,256 A 190,190 0 0,1 446,256"/><path id="bottomArc" d="M 75,292 A 184,184 0 0,0 437,292"/></defs>
-<text fill="#fff" font-family="Arial,sans-serif" font-size="28" font-weight="700" letter-spacing="1"><textPath href="#topArc" startOffset="50%" text-anchor="middle">GURU NANAK COLLEGE (AUTONOMOUS)</textPath></text>
-<text fill="#fff" font-family="Arial,sans-serif" font-size="27" font-weight="700" letter-spacing="2"><textPath href="#bottomArc" startOffset="50%" text-anchor="middle">CHENNAI · 600 042</textPath></text>
-<circle cx="256" cy="256" r="108" fill="#fff"/>
-<circle cx="256" cy="256" r="91" fill="#172b8b"/>
-<circle cx="256" cy="256" r="75" fill="#fff"/>
-<path d="M256 192v73m0-73c-34 0-58 27-58 58 0 32 26 58 58 58s58-26 58-58c0-31-24-58-58-58" fill="none" stroke="#172b8b" stroke-width="16" stroke-linecap="round"/>
-<path d="M224 344c-22 15-39 33-52 56 34-5 63 3 84 24 21-21 50-29 84-24-13-23-30-41-52-56" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="256" y="139" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">✦</text>
-<text x="256" y="390" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="17" font-weight="700">✦</text>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Guru Nanak College official emblem</title>
+  <image
+    x="0"
+    y="0"
+    width="512"
+    height="512"
+    preserveAspectRatio="xMidYMid meet"
+    href="https://gurunanakcollege.edu.in/uploads/logo/1514873794.png"
+    xlink:href="https://gurunanakcollege.edu.in/uploads/logo/1514873794.png"
+  />
 </svg>
