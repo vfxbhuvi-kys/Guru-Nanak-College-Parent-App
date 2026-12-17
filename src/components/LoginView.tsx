@@ -7,14 +7,8 @@ import type { Lang, UserRole } from '../types';
 interface LoginViewProps {
   lang: Lang;
   initialUsername: string;
-  onAuthenticateParent: (
-    username: string,
-    password: string
-  ) => Promise<string | null>;
-  onAuthenticateTeacher: (
-    username: string,
-    password: string
-  ) => Promise<boolean>;
+  onAuthenticateParent: (username: string, password: string) => Promise<string | null>;
+  onAuthenticateTeacher: (username: string, password: string) => Promise<boolean>;
   onParentSuccess: (regNo: string) => void;
   onTeacherSuccess: () => void;
 }
@@ -29,7 +23,6 @@ export function LoginView({
 }: LoginViewProps) {
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
-
   const [role, setRole] = useState<UserRole>('parent');
   const [regInput, setRegInput] = useState(initialUsername || '23UCS017');
   const [pinInput, setPinInput] = useState('');
@@ -68,8 +61,20 @@ export function LoginView({
   }
 
   return (
-    <div className={`login anim-stagger ${tamClass}`} style={{ textAlign: 'left', padding: '8px 2px' }}>
-      <div className="role-switch" role="tablist" aria-label="Account type">
+    <div className={`login anim-stagger ${tamClass}`} style={{ padding: '28px 4px 20px', textAlign: 'center' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 24 }}>
+        <img
+          src="/icon.svg"
+          alt="Guru Nanak College logo"
+          style={{ width: 88, height: 88, objectFit: 'contain', marginBottom: 14 }}
+        />
+        <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 5px' }}>Guru Nanak College</h1>
+        <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+          {lang === 'ta' ? 'பெற்றோர் மற்றும் ஆசிரியர் உள்நுழைவு' : 'Parent & Teacher Portal'}
+        </p>
+      </div>
+
+      <div className="role-switch" role="tablist" aria-label="Choose login type">
         <button
           type="button"
           role="tab"
@@ -90,92 +95,72 @@ export function LoginView({
         </button>
       </div>
 
-      <h1 style={{ fontSize: 26, fontWeight: 800, margin: '10px 0 4px' }}>
-        {role === 'teacher' ? t.teacherLogin : t.login}
-      </h1>
-      <div className="muted" style={{ marginBottom: 16 }}>
-        {role === 'teacher' ? t.teacherLoginSub : t.loginSub}
-      </div>
+      <div style={{ textAlign: 'left' }}>
+        <h2 style={{ fontSize: 21, fontWeight: 800, margin: '8px 2px 4px' }}>
+          {role === 'teacher' ? t.teacherLogin : t.login}
+        </h2>
+        <p className="muted" style={{ fontSize: 13, margin: '0 2px 14px' }}>
+          {role === 'teacher' ? t.teacherLoginSub : t.loginSub}
+        </p>
 
-      <div className="card" style={{ marginTop: 0 }}>
-        <form onSubmit={handleSubmit}>
-          {role === 'parent' ? (
-            <>
-              <label className="field-label" htmlFor="reg-login" style={{ marginTop: 0 }}>
-                {t.regInputLbl}
-              </label>
-              <input
-                id="reg-login"
-                value={regInput}
-                onChange={(e) => setRegInput(e.target.value)}
-                placeholder={t.regInputPlaceholder}
-                autoCapitalize="characters"
-              />
-            </>
-          ) : (
-            <>
-              <label className="field-label" htmlFor="teacher-pin" style={{ marginTop: 0 }}>
-                {t.teacherPinLbl}
-              </label>
-              <input
-                id="teacher-pin"
-                inputMode="numeric"
-                maxLength={8}
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                placeholder={TEACHER_DEMO_CREDENTIALS.pin}
-                autoFocus
-              />
-            </>
-          )}
-
-          <div className="err">{error}</div>
-          <div style={{ marginTop: 6 }}>
-            <button
-              className="btn"
-              type="submit"
-              disabled={submitting}
-              style={{ borderRadius: 999 }}
-            >
-              {t.continueBtn}
+        <div className="card" style={{ marginTop: 0 }}>
+          <form onSubmit={handleSubmit}>
+            {role === 'parent' ? (
+              <>
+                <label className="field-label" htmlFor="reg-login" style={{ marginTop: 0 }}>
+                  {t.regInputLbl}
+                </label>
+                <input
+                  id="reg-login"
+                  value={regInput}
+                  onChange={(e) => setRegInput(e.target.value)}
+                  placeholder={t.regInputPlaceholder}
+                  autoCapitalize="characters"
+                />
+              </>
+            ) : (
+              <>
+                <label className="field-label" htmlFor="teacher-pin" style={{ marginTop: 0 }}>
+                  {t.teacherPinLbl}
+                </label>
+                <input
+                  id="teacher-pin"
+                  inputMode="numeric"
+                  maxLength={8}
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                  placeholder={TEACHER_DEMO_CREDENTIALS.pin}
+                />
+              </>
+            )}
+            <div className="err">{error}</div>
+            <button className="btn" type="submit" disabled={submitting} style={{ borderRadius: 12, marginTop: 8 }}>
+              {submitting ? (lang === 'ta' ? 'உள்நுழைகிறது…' : 'Signing in…') : t.continueBtn}
             </button>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
 
       {role === 'parent' && (
-        <div className="card sample-login-card">
-          <div className="sample-banner-tag">{t.sampleProfileTag}</div>
-          <div style={{ fontWeight: 800, fontSize: 15, marginBottom: 4 }}>
+        <details className="card sample-login-card" style={{ textAlign: 'left', marginTop: 14 }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>
             {t.sampleAccountsTitle}
-          </div>
-          <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
-            {t.sampleAccountsHint}
-          </div>
-
+          </summary>
+          <p className="muted" style={{ fontSize: 12, margin: '8px 0' }}>{t.sampleAccountsHint}</p>
           <div className="sample-account-list">
             {SAMPLE_ACCOUNTS.map((acc) => (
               <div key={acc.reg} className="sample-account-row">
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 800, fontSize: 14 }}>
-                    {pickText(acc.dataset.student.name, lang)}{' '}
-                    <span className="sample-reg-pill">{acc.reg}</span>
-                  </div>
-                  <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-                    {pickText(acc.perspective, lang)}
-                  </div>
+                  <div style={{ fontWeight: 800, fontSize: 13 }}>{pickText(acc.dataset.student.name, lang)}</div>
+                  <div className="muted" style={{ fontSize: 11 }}>{acc.reg}</div>
                 </div>
-                <button
-                  type="button"
-                  className="sample-preview-btn"
-                  onClick={() => onParentSuccess(acc.reg)}
-                >
+                <button type="button" className="sample-preview-btn" onClick={() => onParentSuccess(acc.reg)}>
                   {t.useSample}
                 </button>
               </div>
             ))}
           </div>
-        </div>
+        </details>
       )}
     </div>
   );
