@@ -7,11 +7,13 @@ import type {
   ParentPortalDataset,
   SentMessage,
   ThemeMode,
+  UserRole,
 } from '../types';
 
 const KEYS = {
   lang: 'gnc_lang',
   logged: 'gnc_logged',
+  role: 'gnc_role',
   phone: 'gnc_phone',
   regNo: 'gnc_reg_no',
   photo: 'gnc_photo',
@@ -21,6 +23,7 @@ const KEYS = {
   snapshot: 'gnc_offline_snapshot_v3',
   dataset: 'gnc_cached_dataset_v1',
   resultBanner: 'gnc_result_banner',
+  adminOverrides: 'gnc_admin_overrides_v1',
 } as const;
 
 function safeGet<T>(key: string, fallback: T): T {
@@ -54,6 +57,9 @@ export const storage = {
   getLogged: (): boolean => safeGet<boolean>(KEYS.logged, false),
   setLogged: (logged: boolean) => safeSet(KEYS.logged, logged),
 
+  getRole: (): UserRole => safeGet<UserRole>(KEYS.role, 'parent'),
+  setRole: (role: UserRole) => safeSet(KEYS.role, role),
+
   getPhone: (): string => safeGet<string>(KEYS.phone, '+91 98XXXXXX01'),
   setPhone: (phone: string) => safeSet(KEYS.phone, phone),
 
@@ -83,4 +89,9 @@ export const storage = {
 
   getResultBanner: (): boolean => safeGet<boolean>(KEYS.resultBanner, true),
   setResultBanner: (val: boolean) => safeSet(KEYS.resultBanner, val),
+
+  getAdminOverrides: (): Record<string, ParentPortalDataset> =>
+    safeGet<Record<string, ParentPortalDataset>>(KEYS.adminOverrides, {}),
+  setAdminOverrides: (map: Record<string, ParentPortalDataset>) =>
+    safeSet(KEYS.adminOverrides, map),
 };

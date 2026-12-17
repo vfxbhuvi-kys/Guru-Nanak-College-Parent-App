@@ -5,11 +5,17 @@ import type {
   ParentDataSource,
   ParentPortalDataset,
 } from '../types';
+import { storage } from '../utils/storage';
 import { mapExternalPayloadToDataset } from './mappers';
+
+export const TEACHER_DEMO_CREDENTIALS = {
+  username: 'teacher',
+  password: 'admin123',
+};
 
 /**
  * Built-in prototype data source supporting 5 sample student accounts
- * across different years, departments, subjects, and parent perspectives.
+ * plus live Teacher Admin edits persisted in localStorage.
  */
 export const prototypeDataSource: ParentDataSource = {
   async authenticateParent(username: string, password: string) {
@@ -20,8 +26,32 @@ export const prototypeDataSource: ParentDataSource = {
     );
     return match ? match.reg : null;
   },
+  async authenticateTeacher(username: string, password: string) {
+    const clean = username.trim().toLowerCase();
+    return (
+      clean === TEACHER_DEMO_CREDENTIALS.username &&
+      password === TEACHER_DEMO_CREDENTIALS.password
+    );
+  },
   async fetchPortalData(regNo: string) {
     const key = regNo.trim().toUpperCase();
+    const overrides = storage.getAdminOverrides();
+    if (overrides[key]) {
+      return overrides[key];
+    }
+    return SAMPLE_DATASET_BY_REG[key] ?? COLLEGE_DATA;
+  },
+  async saveTeacherStudentUpdate(regNo: string, updated: ParentPortalDataset) {
+    const key = regNo.trim().toUpperCase();
+    const overrides = storage.getAdminOverrides();
+    overrides[key] = updated;
+    storage.setAdminOverrides(overrides);
+  },
+  async resetTeacherStudentUpdate(regNo: string) {
+    const key = regNo.trim().toUpperCase();
+    const overrides = storage.getAdminOverrides();
+    delete overrides[key];
+    storage.setAdminOverrides(overrides);
     return SAMPLE_DATASET_BY_REG[key] ?? COLLEGE_DATA;
   },
   async sendMessage() {
@@ -50,6 +80,18 @@ export function createApiDataSource(baseUrl: string): ParentDataSource {
       return data.regNo ? data.regNo.trim().toUpperCase() : null;
     },
 
+    async authenticateTeacher(username: string, password: string) {
+      const res = await fetch(`${cleanBase}/api/auth/teacher-login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: username.trim(),
+          password,
+        }),
+      });
+      return res.ok;
+    },
+
     async fetchPortalData(regNo: string): Promise<ParentPortalDataset> {
       const res = await fetch(
         `${cleanBase}/api/students/${encodeURIComponent(regNo.trim().toUpperCase())}/portal`
@@ -59,6 +101,27 @@ export function createApiDataSource(baseUrl: string): ParentDataSource {
       }
       const raw = (await res.json()) as ExternalDbPayload;
       return mapExternalPayloadToDataset(raw, COLLEGE_DATA);
+    },
+
+    async saveTeacherStudentUpdate(
+      regNo: string,
+      updated: ParentPortalDataset
+    ) {
+      const res = await fetch(
+        `${cleanBase}/api/students/${encodeURIComponent(regNo.trim().toUpperCase())}/portal`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updated),
+        }
+      );
+      if (!res.ok) {
+        throw new Error(`Update failed (${res.status})`);
+      }
+    },
+
+    async resetTeacherStudentUpdate(regNo: string) {
+      return this.fetchPortalData(regNo);
     },
 
     async sendMessage(regNo: string, subjectIndex: number, text: string) {

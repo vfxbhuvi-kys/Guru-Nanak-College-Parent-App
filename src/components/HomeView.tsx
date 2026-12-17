@@ -3,6 +3,7 @@ import {
   CalendarCheck,
   CalendarDays,
   Camera,
+  ChevronRight,
   MessageCircle,
   MessageSquare,
   Phone,
@@ -108,8 +109,12 @@ export function HomeView({
         </div>
       )}
 
-      {/* Simple, Clear Student Card */}
+      {/* First Page: Student Name -> Overall Attendance & Overall CGPA */}
       <div className="card profile-card">
+        <div className="sample-banner-tag">
+          {t.sampleProfileTag} · {st.reg}
+        </div>
+
         <div className="profile">
           <label
             className="photo"
@@ -129,78 +134,136 @@ export function HomeView({
 
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className={`pname ${tamClass}`}>{pickText(st.name, lang)}</div>
-            <div className={`muted ${tamClass}`}>{pickText(st.year, lang)}</div>
-          </div>
-        </div>
-
-        <div className={`kv ${tamClass}`}>
-          <span>{t.dept}</span>
-          <b>{pickText(st.dept, lang)}</b>
-          <span>{t.roll}</span>
-          <b>{st.roll}</b>
-          <span>{t.reg}</span>
-          <b>{st.reg}</b>
-        </div>
-
-        <div className="stat-big">
-          <div>
-            <div className={`muted ${tamClass}`}>{t.overall}</div>
-            <div className={`pct ${statusTier(att.effectivePct)}`}>
-              {att.effectivePct}%
+            <div className={`muted ${tamClass}`} style={{ fontSize: 13 }}>
+              {pickText(st.dept, lang)}
             </div>
-          </div>
-          <div style={{ textAlign: 'right' }} className={tamClass}>
-            <span className={`chip ${att.withheld ? 'bad' : 'ok'}`}>
-              {t.withheld}: {att.withheld ? t.days : t.none}
-            </span>
-            <br />
-            {att.condonationDays > 0 && (
-              <span className="chip ok">
-                {t.condo}: +{att.condonationDays} {t.days}
-              </span>
-            )}
-            <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
-              {t.effective} · {t.recorded} {att.recordedPct}%
+            <div className={`muted ${tamClass}`} style={{ fontSize: 12, marginTop: 2 }}>
+              {pickText(st.year, lang)} · {t.roll} {st.roll}
             </div>
           </div>
         </div>
 
-        <div className="kpi-strip">
+        {/* Directly Below Student Name: Overall Attendance & Overall CGPA */}
+        <div className="uber-hero-stats">
           <button
             type="button"
-            className="kpi-box"
-            style={{ cursor: 'pointer' }}
-            onClick={() => onNavigate('marks')}
-          >
-            <div className="kpi-val good">{latestSem?.cgpa.toFixed(2)}</div>
-            <div className={`kpi-lbl ${tamClass}`}>{t.currentCgpa}</div>
-          </button>
-          <button
-            type="button"
-            className="kpi-box"
-            style={{ cursor: 'pointer' }}
+            className="uber-stat-tile"
             onClick={() => onNavigate('att')}
           >
-            <div className={`kpi-val ${statusTier(att.effectivePct)}`}>
+            <div className={`uber-stat-label ${tamClass}`}>{t.overall}</div>
+            <div className={`uber-stat-value ${statusTier(att.effectivePct)}`}>
               {att.effectivePct}%
             </div>
-            <div className={`kpi-lbl ${tamClass}`}>{t.att}</div>
+            <div className={`uber-stat-sub ${tamClass}`}>
+              {att.condonationDays > 0
+                ? `+${att.condonationDays} ${t.days} ${t.condo}`
+                : `${t.recorded}: ${att.recordedPct}%`}
+            </div>
           </button>
+
           <button
             type="button"
-            className="kpi-box"
-            style={{ cursor: 'pointer' }}
+            className="uber-stat-tile"
             onClick={() => onNavigate('marks')}
           >
-            <div className={`kpi-val ${activeArrearsCount > 0 ? 'low' : 'good'}`}>
-              {activeArrearsCount}
+            <div className={`uber-stat-label ${tamClass}`}>{t.currentCgpa}</div>
+            <div className="uber-stat-value good">
+              {latestSem?.cgpa.toFixed(2)}
             </div>
-            <div className={`kpi-lbl ${tamClass}`}>{t.activeArrears}</div>
+            <div className={`uber-stat-sub ${tamClass}`}>
+              {activeArrearsCount > 0 ? (
+                <span className="low">
+                  {activeArrearsCount} {t.activeArrears}
+                </span>
+              ) : (
+                <span className="good">{t.allClear}</span>
+              )}
+            </div>
           </button>
+        </div>
+
+        <div style={{ marginTop: 10 }} className={tamClass}>
+          <span className={`chip ${att.withheld ? 'bad' : 'ok'}`}>
+            {t.withheld}: {att.withheld ? t.days : t.none}
+          </span>
+          <span className="chip n">
+            {t.recorded}: {att.recordedPct}%
+          </span>
         </div>
       </div>
 
-      {/* Clear Plain-Language Alerts */}
+      {/* Below Overall Attendance & CGPA: Touch & Click Icon Hub for All Details */}
+      <div className="hub-grid">
+        <button
+          type="button"
+          className={`hub-tile ${tamClass}`}
+          onClick={() => onNavigate('marks')}
+        >
+          <div className="hub-tile-top">
+            <span className="hub-icon-circle" aria-hidden="true">
+              <Award size={20} />
+            </span>
+            <ChevronRight size={18} className="muted" aria-hidden="true" />
+          </div>
+          <div>
+            <div className="hub-title">{t.qMarks}</div>
+            <div className="hub-sub">{t.tileMarksSub}</div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className={`hub-tile ${tamClass}`}
+          onClick={() => onNavigate('att')}
+        >
+          <div className="hub-tile-top">
+            <span className="hub-icon-circle" aria-hidden="true">
+              <CalendarCheck size={20} />
+            </span>
+            <ChevronRight size={18} className="muted" aria-hidden="true" />
+          </div>
+          <div>
+            <div className="hub-title">{t.qAtt}</div>
+            <div className="hub-sub">{t.tileAttSub}</div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className={`hub-tile ${tamClass}`}
+          onClick={() => onNavigate('events')}
+        >
+          <div className="hub-tile-top">
+            <span className="hub-icon-circle" aria-hidden="true">
+              <CalendarDays size={20} />
+            </span>
+            <ChevronRight size={18} className="muted" aria-hidden="true" />
+          </div>
+          <div>
+            <div className="hub-title">{t.qEv}</div>
+            <div className="hub-sub">{t.tileEventsSub}</div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className={`hub-tile ${tamClass}`}
+          onClick={() => onNavigate('msg')}
+        >
+          <div className="hub-tile-top">
+            <span className="hub-icon-circle" aria-hidden="true">
+              <MessageSquare size={20} />
+            </span>
+            <ChevronRight size={18} className="muted" aria-hidden="true" />
+          </div>
+          <div>
+            <div className="hub-title">{t.qMsg}</div>
+            <div className="hub-sub">{t.tileMsgSub}</div>
+          </div>
+        </button>
+      </div>
+
+      {/* Attendance Warnings (if any) */}
       {(att.lowSubjects.length > 0 || att.nearSubjects.length > 0) && (
         <div className="card">
           <h2 className={tamClass}>⚠️ {t.needs}</h2>
@@ -235,58 +298,8 @@ export function HomeView({
         </div>
       )}
 
-      {/* Simple 2x2 Big Parent Buttons */}
-      <h2
-        className={tamClass}
-        style={{ fontSize: 16, margin: '4px 2px 10px', fontWeight: 800 }}
-      >
-        {t.quick}
-      </h2>
-      <div className="actions">
-        <button
-          type="button"
-          className={`act ${tamClass}`}
-          onClick={() => onNavigate('marks')}
-        >
-          <span className="act-icon" aria-hidden="true">
-            <Award size={20} />
-          </span>
-          {t.qMarks}
-        </button>
-        <button
-          type="button"
-          className={`act ${tamClass}`}
-          onClick={() => onNavigate('att')}
-        >
-          <span className="act-icon" aria-hidden="true">
-            <CalendarCheck size={20} />
-          </span>
-          {t.qAtt}
-        </button>
-        <button
-          type="button"
-          className={`act ${tamClass}`}
-          onClick={() => onNavigate('events')}
-        >
-          <span className="act-icon" aria-hidden="true">
-            <CalendarDays size={20} />
-          </span>
-          {t.qEv}
-        </button>
-        <button
-          type="button"
-          className={`act ${tamClass}`}
-          onClick={() => onNavigate('msg')}
-        >
-          <span className="act-icon" aria-hidden="true">
-            <MessageSquare size={20} />
-          </span>
-          {t.qMsg}
-        </button>
-      </div>
-
-      {/* Simple PTM & Next Exam Card */}
-      <div className="card" style={{ background: 'var(--gold-soft)' }}>
+      {/* PTM & Next Exam Summary */}
+      <div className="card">
         <h2 className={tamClass}>🤝 {t.ptmTitle}</h2>
         <div className={`kv ${tamClass}`} style={{ marginTop: 0 }}>
           <span>{t.ptmDateLabel}</span>
@@ -304,14 +317,6 @@ export function HomeView({
             </>
           )}
         </div>
-      </div>
-
-      {/* Latest Updates */}
-      <div className="card">
-        <h2 className={tamClass}>📢 {t.updates}</h2>
-        <div className={`item ${tamClass}`}>{t.upNew}</div>
-        <div className={`item ${tamClass}`}>{t.upPtm}</div>
-        <div className={`item ${tamClass}`}>{t.upExam}</div>
       </div>
 
       {/* Important Numbers with Call / WhatsApp / SMS */}

@@ -1,22 +1,19 @@
 # Guru-Nanak-College-Parent-App
 
-Bilingual (English & Tamil) Parent Portal web app / PWA for Guru Nanak College built with React, TypeScript, and Vite.
+Bilingual (English & Tamil) Parent Portal & Teacher Prototype web app / PWA for Guru Nanak College built with React, TypeScript, and Vite in a clean **Uber-inspired black-and-white UI**.
 
 ## Features
 
-- **3-Step Parent Sign-In**: Mobile number, 4-digit OTP, and Student Register Number (`23UCS017` in prototype mode).
-- **Student Dashboard**: Profile with persistent photo upload, overall attendance with condonation & withheld status, CGPA & active arrears summary, quick actions, and one-tap **Call / WhatsApp / SMS** staff contacts.
-- **Marks, CGPA & Arrears**: Semester-wise GPA summary, Internal (`/50`), Model (`/100`), Unit (`/50`), and Semester (`/100`) subject marks with grades, plus Backlog & Arrears tracker.
-- **5-Period Attendance & Calendar**: Month selector (`Choose Month`) with `Date | P1 | P2 | P3 | P4 | P5` Present (`P`) / Absent (`A`) table and totals, percentage-only subject-wise progress bars, and monthly attendance calendar.
-- **Exam Timetable, Events & PTM**: Fixed PTM schedule (`Dec 18 · 1:00 PM – 3:00 PM · Mrs. Kavitha`), Exam Timetable with hall & seat details, and filterable college events.
-- **Messages & Offline Mode**: Teacher feedback, school alerts, message composer with offline outbox queuing, and automatic local persistence.
-
-## Connecting an External Database / API (Future-Ready)
-
-All UI views consume a normalized `ParentPortalDataset` contract (`src/types.ts`) through `parentDataSource` (`src/services/dataSource.ts`):
-
-- **Prototype Mode (Default)**: When `VITE_API_BASE_URL` is not set, `prototypeDataSource` serves the built-in sample data from `src/data/collegeData.ts`.
-- **External Database / API Mode**: Set `VITE_API_BASE_URL` in `.env` (e.g. `VITE_API_BASE_URL=https://api.example.com`) or implement `ParentDataSource` for Firebase/Supabase/SQL. External payloads are normalized cleanly via `mapExternalPayloadToDataset()` in `src/services/mappers.ts` without modifying any UI components.
+- **Username & Password Sign-In (Parent + Teacher Admin)**:
+  - **5 Sample Student Profiles** across Year 1, Year 2, and Year 3 (`23UCS017`, `24BBA042`, `22UCM108`, `23UEC029`, `24UBT015`, password: `parent123`).
+  - **Teacher Admin Panel** (`teacher` / `admin123`): Edit 5-period attendance (`P1`–`P5`), condonation, withheld status, and **Internal (`/50`), Model (`/100`), Unit (`/50`), and Semester (`/100`)** marks with instant **Preview as Parent**.
+- **Uber-Style Home Hub (No Bottom Navigation Bar)**:
+  - **Student Name** + `SAMPLE PROFILE` tag at the top, followed directly by **Overall Attendance** and **Overall CGPA**, and a touch-and-click **2×2 Icon Hub** for Marks, 5-Period Attendance, Exams & PTM, and Messages.
+- **Dynamic Island Notifications**: Top animated pill showing unread alerts, result release banners, and live action feedback.
+- **Marks, CGPA & Arrears**: Academic Summary ring, Semester-wise GPA tiles, Internal/Model/Unit/Semester marks, and Backlog & Arrears tracker.
+- **5-Period Attendance & Calendar**: `SAMPLE PROFILE` tag, `Choose Month` dropdown (`Date | P1 | P2 | P3 | P4 | P5` `P`/`A` table + totals), percentage-only subject bars, and monthly attendance calendar.
+- **Exam Timetable, PTM & Quick Support**: Fixed PTM (`Dec 18 · 1:00 PM – 3:00 PM`), Exam Timetable with hall & seat details, and one-tap **Call / WhatsApp / SMS** contacts.
+- **Offline Mode & Future Database Adapter**: Automatic local caching + `ParentDataSource` (`src/services/dataSource.ts`) ready for REST/Firebase/Supabase integration.
 
 ## Run Locally
 

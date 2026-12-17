@@ -1,7 +1,6 @@
-import { WifiOff } from 'lucide-react';
+import { ArrowLeft, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AttendanceView } from './components/AttendanceView';
-import { BottomNav } from './components/BottomNav';
 import { DynamicIsland } from './components/DynamicIsland';
 import { EventsView } from './components/EventsView';
 import { Header } from './components/Header';
@@ -9,6 +8,7 @@ import { HomeView } from './components/HomeView';
 import { LoginView } from './components/LoginView';
 import { MarksView } from './components/MarksView';
 import { MessagesView } from './components/MessagesView';
+import { TeacherAdminView } from './components/TeacherAdminView';
 import { TRANSLATIONS } from './data/translations';
 import { parentDataSource } from './services/dataSource';
 import type {
@@ -19,6 +19,7 @@ import type {
   SentMessage,
   TabId,
   ThemeMode,
+  UserRole,
 } from './types';
 import { buildSnapshot, storage } from './utils/storage';
 
@@ -26,6 +27,7 @@ export function App() {
   const [lang, setLang] = useState<Lang>(() => storage.getLang());
   const [theme, setTheme] = useState<ThemeMode>(() => storage.getTheme());
   const [logged, setLogged] = useState<boolean>(() => storage.getLogged());
+  const [role, setRole] = useState<UserRole>(() => storage.getRole());
   const [regNo, setRegNo] = useState<string>(() => storage.getRegNo());
   const [photo, setPhoto] = useState<string | null>(() => storage.getPhoto());
   const [portalData, setPortalData] = useState<ParentPortalDataset>(() =>
@@ -47,7 +49,9 @@ export function App() {
   );
 
   const [islandExpanded, setIslandExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [activeTab, setActiveTab] = useState<TabId>(() =>
+    storage.getRole() === 'teacher' ? 'admin' : 'home'
+  );
 
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
@@ -55,7 +59,6 @@ export function App() {
 
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
-  const unreadAlerts = alerts.filter((a) => !a.read).length;
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -83,7 +86,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (isOffline || !logged) return;
+    if (isOffline || !logged || role !== 'parent') return;
 
     let cancelled = false;
 
@@ -96,6 +99,8 @@ export function App() {
         const freshSnap = buildSnapshot(freshData);
         setSnapshot(freshSnap);
         storage.setSnapshot(freshSnap);
+        setAlerts(freshData.initialAlerts);
+        storage.setAlerts(freshData.initialAlerts);
       })
       .catch(() => {
         // Keep last cached dataset & snapshot intact if remote fetch fails
@@ -116,7 +121,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [isOffline, logged, regNo]);
+  }, [isOffline, logged, role, regNo]);
 
   function showToast(msg: string) {
     setToastMsg(msg);
@@ -135,7 +140,9 @@ export function App() {
     setTheme(next);
   }
 
-  async function handleLoginSuccess(verifiedReg: string) {
+  async function loadParentStudent(verifiedReg: string) {
+    setRole('parent');
+    storage.setRole('parent');
     setRegNo(verifiedReg);
     storage.setRegNo(verifiedReg);
     setLogged(true);
@@ -156,6 +163,14 @@ export function App() {
     } catch {
       // Keep cached data if fetch fails
     }
+  }
+
+  function handleTeacherSuccess() {
+    setRole('teacher');
+    storage.setRole('teacher');
+    setLogged(true);
+    storage.setLogged(true);
+    setActiveTab('admin');
   }
 
   function handleLogout() {
@@ -214,11 +229,13 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  const showDynamicIsland = (logged && role === 'parent') || toastVisible;
+
   return (
     <div className="app">
       <DynamicIsland
         lang={lang}
-        logged={logged}
+        logged={logged && role === 'parent'}
         expanded={islandExpanded}
         toastText={toastMsg}
         toastVisible={toastVisible}
@@ -236,7 +253,7 @@ export function App() {
         onChangeLang={setLang}
         theme={theme}
         onCycleTheme={handleCycleTheme}
-        hasDynamicIsland={logged || toastVisible}
+        hasDynamicIsland={showDynamicIsland}
       />
 
       <main className={tamClass}>
@@ -244,9 +261,33 @@ export function App() {
           <LoginView
             lang={lang}
             initialUsername={regNo}
-            onAuthenticate={(u, p) => parentDataSource.authenticateParent(u, p)}
-            onSuccess={handleLoginSuccess}
+            onAuthenticateParent={(u, p) =>
+              parentDataSource.authenticateParent(u, p)
+            }
+            onAuthenticateTeacher={(u, p) =>
+              parentDataSource.authenticateTeacher(u, p)
+            }
+            onParentSuccess={loadParentStudent}
+            onTeacherSuccess={handleTeacherSuccess}
           />
+        ) : role === 'teacher' && activeTab === 'admin' ? (
+          <>
+            <TeacherAdminView
+              lang={lang}
+              initialRegNo={regNo}
+              onPreviewAsParent={loadParentStudent}
+              onNotify={showToast}
+            />
+            <div className="footer-meta">
+              <button
+                type="button"
+                className={`btn soft ${tamClass}`}
+                onClick={handleLogout}
+              >
+                {t.logout}
+              </button>
+            </div>
+          </>
         ) : (
           <>
             {isOffline && (
@@ -255,6 +296,19 @@ export function App() {
                   <WifiOff size={16} aria-hidden="true" />
                   {t.offlineBanner(snapshot.savedAt)}
                 </span>
+              </div>
+            )}
+
+            {activeTab !== 'home' && (
+              <div className="subpage-bar">
+                <button
+                  type="button"
+                  className={`back-pill-btn ${tamClass}`}
+                  onClick={() => handleNavigate('home')}
+                >
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  {t.backToHome}
+                </button>
               </div>
             )}
 
@@ -314,15 +368,6 @@ export function App() {
           </>
         )}
       </main>
-
-      {logged && (
-        <BottomNav
-          lang={lang}
-          activeTab={activeTab}
-          onSelectTab={handleNavigate}
-          hasUnreadAlerts={unreadAlerts > 0}
-        />
-      )}
     </div>
   );
 }

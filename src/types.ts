@@ -2,7 +2,9 @@ export type Lang = 'en' | 'ta';
 
 export type ThemeMode = 'auto' | 'light' | 'dark';
 
-export type TabId = 'home' | 'marks' | 'att' | 'events' | 'msg';
+export type UserRole = 'parent' | 'teacher';
+
+export type TabId = 'home' | 'marks' | 'att' | 'events' | 'msg' | 'admin';
 
 export type MarkCategory = 'in' | 'mo' | 'un' | 'sem';
 
@@ -208,6 +210,12 @@ export interface ExternalDbPayload {
 
 export interface ParentDataSource {
   authenticateParent(username: string, password: string): Promise<string | null>;
+  authenticateTeacher(username: string, password: string): Promise<boolean>;
   fetchPortalData(regNo: string): Promise<ParentPortalDataset>;
+  saveTeacherStudentUpdate(
+    regNo: string,
+    updated: ParentPortalDataset
+  ): Promise<void>;
+  resetTeacherStudentUpdate(regNo: string): Promise<ParentPortalDataset>;
   sendMessage(regNo: string, subjectIndex: number, text: string): Promise<void>;
 }

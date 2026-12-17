@@ -140,6 +140,9 @@ export function AttendanceView({
       </div>
 
       <div className="card period-table-card">
+        <div className={`sample-banner-tag ${tamClass}`}>
+          {t.sampleProfileTag} · {pickText(portalData.student.name, lang)} ({portalData.student.reg}) · {pickText(portalData.student.year, lang)}
+        </div>
         <div className="month-select-box">
           <label htmlFor="att-month-select" className={`month-float-label ${tamClass}`}>
             {t.chooseMonth}
