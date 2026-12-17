@@ -51,6 +51,7 @@ export function HomeView({
     { tab: 'calendar', icon: '📅', label: t.tileCalendar },
     { tab: 'alerts', icon: '🔔', label: t.tileAlerts, badge: unreadAlerts > 0 },
     { tab: 'contacts', icon: '☎️', label: t.tileContacts },
+    { tab: 'feedback', icon: '💬', label: lang === 'ta' ? 'கருத்து' : 'Feedback' },
   ];
 
   return (
