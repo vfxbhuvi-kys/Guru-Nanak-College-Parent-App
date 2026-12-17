@@ -14,6 +14,7 @@ export type TabId =
   | 'calendar'
   | 'alerts'
   | 'contacts'
+  | 'feedback'
   | 'admin';
 
 export type MarkCategory = 'in' | 'mo' | 'un' | 'sem';
