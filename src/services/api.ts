@@ -44,7 +44,7 @@ export function setSignedOutHandler(handler: () => void) {
 }
 
 async function post<T>(action: string, body: unknown = {}): Promise<T> {
-  const res = await fetch(`/api/app?action=${action}`, {
+  const res = await fetch(`/api/portal?action=${action}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

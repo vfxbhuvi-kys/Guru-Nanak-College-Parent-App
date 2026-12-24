@@ -1,12 +1,12 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
-/** Serves /api/app during `npm run dev`, as the Vercel function does in production. */
+/** Serves /api/portal during `npm run dev`, as the Vercel function does in production. */
 function devApi(): Plugin {
   return {
     name: 'dev-api',
     configureServer(server) {
-      server.middlewares.use('/api/app', (req, res) => {
+      server.middlewares.use('/api/portal', (req, res) => {
         server
           .ssrLoadModule('/server/http.ts')
           .then((m) => m.serve(req, res));

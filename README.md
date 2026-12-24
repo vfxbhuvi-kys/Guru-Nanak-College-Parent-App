@@ -11,7 +11,7 @@ Bilingual (English & Tamil) Parent Portal & Teacher web app / PWA for Guru Nanak
 
 ## Database (Neon)
 
-The API in `api/app.ts` needs `DATABASE_URL` (a Neon pooled connection string), set in Vercel under Settings → Environment Variables. To create the tables and sample accounts:
+The API in `api/portal.ts` needs `DATABASE_URL` (a Neon pooled connection string), set in Vercel under Settings → Environment Variables. To create the tables and sample accounts:
 
 ```bash
 DATABASE_URL='...' TEACHER_PASSWORD='...' STUDENT_PASSWORD='...' npm run db:setup
