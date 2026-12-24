@@ -10,7 +10,7 @@ import type {
   StaffContact,
   SubjectRecord,
   TeacherFeedback,
-} from '../types';
+} from '../types.js';
 
 export const COLLEGE_DATA = {
   college: {
