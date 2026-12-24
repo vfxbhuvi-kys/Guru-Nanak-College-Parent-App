@@ -70,6 +70,16 @@ export function CgpaSummaryCard({ lang, semesters, subjects }: CgpaSummaryCardPr
         ))}
       </div>
 
+      {!latest && (
+        <div className="card">
+          <p className="muted" style={{ fontSize: 13, lineHeight: 1.5, margin: 0 }}>
+            {lang === 'ta'
+              ? 'அனைத்து செமஸ்டர் மதிப்பெண்களும் பதிவான பிறகு CGPA காட்டப்படும்.'
+              : 'CGPA appears once all semester marks are entered.'}
+          </p>
+        </div>
+      )}
+
       {selected && (
         <div className="card" style={{ marginTop: 14 }}>
           <h2 style={{ marginBottom: 12 }}>{pickText(selected.label, lang)} · {lang === 'ta' ? 'மதிப்பெண்கள்' : 'Marks'}</h2>

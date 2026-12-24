@@ -1,4 +1,5 @@
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Menu, Monitor, Moon, Sun } from 'lucide-react';
+import { APP_TEXT } from '../data/appText';
 import { TRANSLATIONS, pickText } from '../data/translations';
 import type { Lang, LocalizedText, ThemeMode } from '../types';
 
@@ -9,6 +10,8 @@ interface HeaderProps {
   theme: ThemeMode;
   onCycleTheme: () => void;
   hasDynamicIsland: boolean;
+  /** Set once signed in: language and sign-out then live in the side menu. */
+  onOpenMenu?: () => void;
 }
 
 export function Header({
@@ -18,6 +21,7 @@ export function Header({
   theme,
   onCycleTheme,
   hasDynamicIsland,
+  onOpenMenu,
 }: HeaderProps) {
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
@@ -35,6 +39,11 @@ export function Header({
     <header className={`app-header ${hasDynamicIsland ? 'with-island' : ''}`}>
       <div className="top">
         <div className="brand">
+          {onOpenMenu && (
+            <button type="button" className="icon-btn" onClick={onOpenMenu} aria-label={APP_TEXT[lang].menu}>
+              <Menu size={18} aria-hidden="true" />
+            </button>
+          )}
           <img className="logo" src="/icon.svg" alt="Guru Nanak College emblem" />
           <div className={`clg ${tamClass}`}>
             {pickText(collegeName, lang)}
@@ -51,6 +60,7 @@ export function Header({
           >
             {themeIcon}
           </button>
+          {!onOpenMenu && (
           <div className="seg2" role="group" aria-label="Language">
             <button
               type="button"
@@ -69,6 +79,7 @@ export function Header({
               த
             </button>
           </div>
+          )}
         </div>
       </div>
     </header>

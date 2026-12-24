@@ -1,7 +1,7 @@
 import { COLLEGE_DATA } from '../data/collegeData';
 import type { LocalizedText, SubjectRecord } from '../types';
 
-export type DayStatus = 'present' | 'absent' | 'holiday' | 'future';
+export type DayStatus = 'present' | 'absent' | 'holiday' | 'future' | 'unmarked';
 
 export function calcPct(part: number, total: number): number {
   if (total <= 0) return 0;
@@ -49,7 +49,8 @@ export function getDayStatus(
   dateKey: string,
   absentMap: Record<string, number[]> = COLLEGE_DATA.absent,
   todayKey: string = COLLEGE_DATA.today,
-  holidaysMap: Record<string, LocalizedText> = COLLEGE_DATA.holidays
+  holidaysMap: Record<string, LocalizedText> = COLLEGE_DATA.holidays,
+  marked: Record<string, number[]> = {}
 ): DayStatus {
   if (dateKey > todayKey) return 'future';
   if (holidaysMap[dateKey]) return 'holiday';
@@ -57,7 +58,7 @@ export function getDayStatus(
   if (new Date(y, m - 1, d).getDay() === 0) return 'holiday';
   const monthKey = `${y}-${String(m).padStart(2, '0')}`;
   if ((absentMap[monthKey] || []).includes(d)) return 'absent';
-  return 'present';
+  return marked[dateKey] ? 'present' : 'unmarked';
 }
 
 export function getAbsentPeriodsForDay(

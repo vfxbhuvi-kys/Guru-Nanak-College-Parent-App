@@ -16,8 +16,6 @@ interface AttendanceViewProps {
   snapshot: OfflineSnapshot;
 }
 
-const AVAILABLE_MONTHS = ['2026-12', '2026-11'];
-
 export function AttendanceView({
   lang,
   portalData,
@@ -31,14 +29,18 @@ export function AttendanceView({
     snapshot.withheld
   );
 
-  const [selectedMonth, setSelectedMonth] = useState('2026-11');
+  // This month and every month with a record.
+  const months = [
+    ...new Set([portalData.today, ...Object.keys(snapshot.marked)].map((d) => d.slice(0, 7))),
+  ].sort().reverse();
+  const [selectedMonth, setSelectedMonth] = useState(months[0]);
 
   const [selY, selM] = selectedMonth.split('-').map(Number);
   const daysInSelectedMonth = new Date(selY, selM, 0).getDate();
   const workingRows: Array<{
     dateKey: string;
     label: string;
-    statuses: Array<'P' | 'A'>;
+    statuses: Array<'P' | 'A' | '-'>;
   }> = [];
 
   for (let d = 1; d <= daysInSelectedMonth; d++) {
@@ -47,12 +49,15 @@ export function AttendanceView({
       dateKey,
       snapshot.absentDates,
       portalData.today,
-      portalData.holidays
+      portalData.holidays,
+      snapshot.marked
     );
-    if (st === 'future' || st === 'holiday') continue;
+    if (st !== 'present' && st !== 'absent') continue;
     const missed = getAbsentPeriodsForDay(dateKey, snapshot.absentPeriods);
     const statuses = portalData.periods.map((pDef) =>
-      missed.includes(pDef.period) ? 'A' : 'P'
+      !snapshot.marked[dateKey].includes(pDef.period)
+        ? '-'
+        : missed.includes(pDef.period) ? 'A' : 'P'
     );
     const formattedDate = `${String(d).padStart(2, '0')}-${String(selM).padStart(2, '0')}-${selY}`;
     workingRows.push({
@@ -77,8 +82,8 @@ export function AttendanceView({
 
       <div className="card" style={{ textAlign: 'center' }}>
         <div className={`muted ${tamClass}`}>{t.overall}</div>
-        <div className={`pct ${statusTier(summary.effectivePct)}`}>
-          {summary.effectivePct}%
+        <div className={`pct ${summary.totalSum ? statusTier(summary.effectivePct) : ''}`}>
+          {summary.totalSum ? `${summary.effectivePct}%` : '-'}
         </div>
         <div className={`muted ${tamClass}`} style={{ marginTop: 4, fontSize: 13 }}>
           {t.condo}: +{summary.condonationDays} · {t.recorded} {summary.recordedPct}%
@@ -102,7 +107,7 @@ export function AttendanceView({
                 <span className={tamClass} style={{ fontWeight: 700 }}>
                   {pickText(sub, lang)}
                 </span>
-                <span className={`pill ${tier}`}>{p}%</span>
+                <span className={`pill ${sub.att[1] ? tier : ''}`}>{sub.att[1] ? `${p}%` : '-'}</span>
               </div>
               <div className={`bar ${tier === 'good' ? '' : tier}`}>
                 <div style={{ width: `${p}%` }} />
@@ -113,9 +118,6 @@ export function AttendanceView({
       </div>
 
       <div className="card period-table-card">
-        <div className={`sample-banner-tag ${tamClass}`}>
-          {t.sampleProfileTag} · {pickText(portalData.student.name, lang)} ({portalData.student.reg}) · {pickText(portalData.student.year, lang)}
-        </div>
         <div className="month-select-box">
           <label htmlFor="att-month-select" className={`month-float-label ${tamClass}`}>
             {t.chooseMonth}
@@ -128,7 +130,7 @@ export function AttendanceView({
               onChange={(e) => setSelectedMonth(e.target.value)}
               className={`month-native-select ${tamClass}`}
             >
-              {AVAILABLE_MONTHS.map((mKey) => {
+              {months.map((mKey) => {
                 const [yy, mm] = mKey.split('-').map(Number);
                 return (
                   <option key={mKey} value={mKey}>
@@ -158,9 +160,9 @@ export function AttendanceView({
                   {row.statuses.map((st, idx) => (
                     <td
                       key={`${row.dateKey}-p${idx + 1}`}
-                      className={st === 'A' ? 'cell-absent' : 'cell-present'}
+                      className={st === 'A' ? 'cell-absent' : st === 'P' ? 'cell-present' : 'muted'}
                     >
-                      {st === 'P' ? t.presentShort : t.absentShort}
+                      {st === '-' ? '-' : st === 'P' ? t.presentShort : t.absentShort}
                     </td>
                   ))}
                 </tr>

@@ -12,55 +12,46 @@ import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { LoginView } from './components/LoginView';
 import { MarksView } from './components/MarksView';
-import { PtmView } from './components/PtmView';
 import { MessagesView } from './components/MessagesView';
-import { TeacherAdminView } from './components/TeacherAdminView';
+import { PtmView } from './components/PtmView';
+import { SideDrawer } from './components/SideDrawer';
+import { TeacherHome } from './components/teacher/TeacherHome';
+import { APP_TEXT } from './data/appText';
+import { COLLEGE_DATA } from './data/collegeData';
 import { TRANSLATIONS } from './data/translations';
-import { parentDataSource } from './services/dataSource';
-import type {
-  Lang,
-  OfflineSnapshot,
-  ParentAlert,
-  ParentPortalDataset,
-  SentMessage,
-  TabId,
-  ThemeMode,
-  UserRole,
-} from './types';
-import { buildSnapshot, storage } from './utils/storage';
+import { api, setAuthToken, setSignedOutHandler } from './services/api';
+import type { Lang, SentMessage, TabId, ThemeMode } from './types';
+import { buildSnapshot, storage, type Session, type StudentCache } from './utils/storage';
 
 export function App() {
   const [lang, setLang] = useState<Lang>(() => storage.getLang());
   const [theme, setTheme] = useState<ThemeMode>(() => storage.getTheme());
-  const [logged, setLogged] = useState<boolean>(() => storage.getLogged());
-  const [role, setRole] = useState<UserRole>(() => storage.getRole());
-  const [regNo, setRegNo] = useState<string>(() => storage.getRegNo());
-  const [portalData, setPortalData] = useState<ParentPortalDataset>(() =>
-    storage.getDataset()
-  );
+  const [session, setSession] = useState<Session | null>(() => {
+    const saved = storage.getSession();
+    if (saved) setAuthToken(saved.token);
+    return saved;
+  });
+  const [cache, setCache] = useState<StudentCache | null>(() => storage.getCache());
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sentMessages, setSentMessages] = useState<SentMessage[]>(() =>
     storage.getSentMessages()
   );
-  const [alerts, setAlerts] = useState<ParentAlert[]>(() => storage.getAlerts());
-  const [snapshot, setSnapshot] = useState<OfflineSnapshot>(() =>
-    storage.getSnapshot()
-  );
-
   const [isOffline, setIsOffline] = useState<boolean>(
     () => typeof navigator !== 'undefined' && !navigator.onLine
   );
-
+  const [menuOpen, setMenuOpen] = useState(false);
   const [islandExpanded, setIslandExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabId>(() =>
-    storage.getRole() === 'teacher' ? 'admin' : 'home'
-  );
-
+  const [activeTab, setActiveTab] = useState<TabId>('home');
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
   const toastTimer = useRef<number | null>(null);
 
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
+  const isStudent = session?.user.role === 'student';
+  // The cache must belong to whoever is signed in now.
+  const portalData =
+    isStudent && cache?.dataset.student.reg === session.user.username ? cache.dataset : null;
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -87,43 +78,42 @@ export function App() {
     };
   }, []);
 
+  function clearAccount() {
+    storage.clearAccount();
+    setAuthToken('');
+    setSession(null);
+    setCache(null);
+    setSentMessages([]);
+    setMenuOpen(false);
+    setActiveTab('home');
+  }
+
   useEffect(() => {
-    if (isOffline || !logged || role !== 'parent') return;
+    setSignedOutHandler(clearAccount);
+  }, []);
 
+  // Reload the student's record on sign-in, on reconnect, and on each return to Home.
+  const onHome = activeTab === 'home';
+  useEffect(() => {
+    if (!isStudent || isOffline) return;
     let cancelled = false;
-
-    parentDataSource
-      .fetchPortalData(regNo)
-      .then((freshData) => {
+    setLoadFailed(false);
+    api
+      .portal()
+      .then((dataset) => {
         if (cancelled) return;
-        setPortalData(freshData);
-        storage.setDataset(freshData);
-        const freshSnap = buildSnapshot(freshData);
-        setSnapshot(freshSnap);
-        storage.setSnapshot(freshSnap);
-        setAlerts(freshData.initialAlerts);
-        storage.setAlerts(freshData.initialAlerts);
+        const next = {
+          dataset,
+          savedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        };
+        setCache(next);
+        storage.setCache(next);
       })
-      .catch(() => {
-        // Keep last cached dataset & snapshot intact if remote fetch fails
-      });
-
-    setSentMessages((prev) => {
-      const queued = prev.filter((m) => m.queuedOffline);
-      if (queued.length === 0) return prev;
-      queued.forEach((m) => {
-        parentDataSource.sendMessage(regNo, m.s, m.m).catch(() => undefined);
-      });
-      const flushed = prev.map((m) => ({ ...m, queuedOffline: false }));
-      storage.setSentMessages(flushed);
-      showToast(t.syncedOutboxToast);
-      return flushed;
-    });
-
+      .catch(() => !cancelled && setLoadFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [isOffline, logged, role, regNo]);
+  }, [isStudent, session?.token, isOffline, onHome]);
 
   function showToast(msg: string) {
     setToastMsg(msg);
@@ -138,79 +128,28 @@ export function App() {
 
   function handleCycleTheme() {
     const order: ThemeMode[] = ['auto', 'light', 'dark'];
-    const next = order[(order.indexOf(theme) + 1) % order.length];
-    setTheme(next);
+    setTheme(order[(order.indexOf(theme) + 1) % order.length]);
   }
 
-  async function loadParentStudent(verifiedReg: string) {
-    setRole('parent');
-    storage.setRole('parent');
-    setRegNo(verifiedReg);
-    storage.setRegNo(verifiedReg);
-    setLogged(true);
-    storage.setLogged(true);
+  function handleSignedIn(next: Session) {
+    setAuthToken(next.token);
+    storage.setSession(next);
+    setSession(next);
     setActiveTab('home');
-
-    try {
-      const freshData = await parentDataSource.fetchPortalData(verifiedReg);
-      setPortalData(freshData);
-      storage.setDataset(freshData);
-      const freshSnap = buildSnapshot(freshData);
-      setSnapshot(freshSnap);
-      storage.setSnapshot(freshSnap);
-      setAlerts(freshData.initialAlerts);
-      storage.setAlerts(freshData.initialAlerts);
-    } catch {
-      // Keep cached data if fetch fails
-    }
   }
 
-  function handleTeacherSuccess() {
-    setRole('teacher');
-    storage.setRole('teacher');
-    setLogged(true);
-    storage.setLogged(true);
-    setActiveTab('admin');
-  }
-
-  function handleLogout() {
-    setLogged(false);
-    storage.setLogged(false);
-    setIslandExpanded(false);
-    setActiveTab('home');
+  function handleSignOut() {
+    api.logout().catch(() => undefined);
+    clearAccount();
   }
 
   function handleSendMessage(subjectIndex: number, text: string) {
     const next: SentMessage[] = [
       ...sentMessages,
-      {
-        id: `parent-${Date.now()}`,
-        s: subjectIndex,
-        m: text,
-        d: 'Today',
-        queuedOffline: isOffline,
-      },
+      { id: `parent-${Date.now()}`, s: subjectIndex, m: text, d: 'Today' },
     ];
     setSentMessages(next);
     storage.setSentMessages(next);
-
-    if (!isOffline) {
-      parentDataSource.sendMessage(regNo, subjectIndex, text).catch(() => undefined);
-    }
-  }
-
-  function handleMarkAllAlertsRead() {
-    const next = alerts.map((a) => ({ ...a, read: true }));
-    setAlerts(next);
-    storage.setAlerts(next);
-  }
-
-  function handleSelectAlert(alert: ParentAlert) {
-    const next = alerts.map((a) =>
-      a.id === alert.id ? { ...a, read: true } : a
-    );
-    setAlerts(next);
-    storage.setAlerts(next);
   }
 
   function handleNavigate(tab: TabId) {
@@ -218,7 +157,89 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  const showDynamicIsland = toastVisible;
+  const noop = () => {};
+
+  function renderStudent() {
+    if (!portalData || !cache) {
+      return (
+        <div className={`empty ${tamClass}`}>
+          {loadFailed || isOffline ? APP_TEXT[lang].noConnection : APP_TEXT[lang].loading}
+        </div>
+      );
+    }
+    const snapshot = buildSnapshot(cache);
+    const alerts = portalData.initialAlerts;
+    return (
+      <>
+        {isOffline && (
+          <div className={`offline-banner ${tamClass}`} role="status">
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <WifiOff size={16} aria-hidden="true" />
+              {t.offlineBanner(snapshot.savedAt)}
+            </span>
+          </div>
+        )}
+
+        {activeTab !== 'home' && (
+          <div className="subpage-bar">
+            <button
+              type="button"
+              className={`back-pill-btn ${tamClass}`}
+              onClick={() => handleNavigate('home')}
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              {t.backToHome}
+            </button>
+          </div>
+        )}
+
+        {activeTab === 'home' && (
+          <HomeView
+            lang={lang}
+            portalData={portalData}
+            snapshot={snapshot}
+            alerts={alerts}
+            onNavigate={handleNavigate}
+          />
+        )}
+        {activeTab === 'marks' && (
+          <MarksView lang={lang} portalData={portalData} snapshot={snapshot} />
+        )}
+        {activeTab === 'att' && (
+          <AttendanceView lang={lang} portalData={portalData} snapshot={snapshot} />
+        )}
+        {activeTab === 'cgpa' && (
+          <CgpaSummaryCard lang={lang} semesters={snapshot.semesters} subjects={snapshot.subjects} />
+        )}
+        {activeTab === 'backlogs' && <ArrearsCard lang={lang} arrears={snapshot.arrears} />}
+        {activeTab === 'exams' && <EventsView lang={lang} portalData={portalData} />}
+        {activeTab === 'ptm' && <PtmView lang={lang} portalData={portalData} />}
+        {activeTab === 'calendar' && (
+          <CalendarView lang={lang} portalData={portalData} snapshot={snapshot} />
+        )}
+        {activeTab === 'alerts' && (
+          <AlertsView
+            lang={lang}
+            alerts={alerts}
+            onMarkAllRead={noop}
+            onSelectAlert={noop}
+            onNavigate={handleNavigate}
+          />
+        )}
+        {activeTab === 'feedback' && (
+          <FeedbackView
+            lang={lang}
+            portalData={portalData}
+            alerts={alerts}
+            sentMessages={sentMessages}
+            onSendMessage={handleSendMessage}
+            onNotify={showToast}
+          />
+        )}
+        {activeTab === 'contacts' && <MessagesView lang={lang} portalData={portalData} />}
+      </>
+    );
+  }
 
   return (
     <div className="app">
@@ -228,152 +249,41 @@ export function App() {
         expanded={islandExpanded}
         toastText={toastMsg}
         toastVisible={toastVisible}
-        alerts={alerts}
+        alerts={[]}
         onToggleExpand={() => setIslandExpanded((v) => !v)}
         onClose={() => setIslandExpanded(false)}
-        onMarkAllRead={handleMarkAllAlertsRead}
-        onSelectAlert={handleSelectAlert}
+        onMarkAllRead={noop}
+        onSelectAlert={noop}
         onNavigate={handleNavigate}
       />
 
       <Header
         lang={lang}
-        collegeName={portalData.college}
+        collegeName={COLLEGE_DATA.college}
         onChangeLang={setLang}
         theme={theme}
         onCycleTheme={handleCycleTheme}
-        hasDynamicIsland={showDynamicIsland}
+        hasDynamicIsland={toastVisible}
+        onOpenMenu={session ? () => setMenuOpen(true) : undefined}
       />
 
+      {session && menuOpen && (
+        <SideDrawer
+          lang={lang}
+          user={session.user}
+          onChangeLang={setLang}
+          onSignOut={handleSignOut}
+          onClose={() => setMenuOpen(false)}
+        />
+      )}
+
       <main className={tamClass}>
-        {!logged ? (
-          <LoginView
-            lang={lang}
-            initialUsername={regNo}
-            onAuthenticateParent={(u, p) =>
-              parentDataSource.authenticateParent(u, p)
-            }
-            onAuthenticateTeacher={(u, p) =>
-              parentDataSource.authenticateTeacher(u, p)
-            }
-            onParentSuccess={loadParentStudent}
-            onTeacherSuccess={handleTeacherSuccess}
-          />
-        ) : role === 'teacher' && activeTab === 'admin' ? (
-          <>
-            <TeacherAdminView
-              lang={lang}
-              onPreviewAsParent={loadParentStudent}
-              onNotify={showToast}
-            />
-            <div className="footer-meta">
-              <button
-                type="button"
-                className={`btn soft ${tamClass}`}
-                onClick={handleLogout}
-              >
-                {t.logout}
-              </button>
-            </div>
-          </>
+        {!session ? (
+          <LoginView lang={lang} onSignedIn={handleSignedIn} />
+        ) : session.user.role === 'teacher' ? (
+          <TeacherHome lang={lang} onNotify={showToast} />
         ) : (
-          <>
-            {isOffline && (
-              <div className={`offline-banner ${tamClass}`} role="status">
-                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <WifiOff size={16} aria-hidden="true" />
-                  {t.offlineBanner(snapshot.savedAt)}
-                </span>
-              </div>
-            )}
-
-            {activeTab !== 'home' && (
-              <div className="subpage-bar">
-                <button
-                  type="button"
-                  className={`back-pill-btn ${tamClass}`}
-                  onClick={() => handleNavigate('home')}
-                >
-                  <ArrowLeft size={16} aria-hidden="true" />
-                  {t.backToHome}
-                </button>
-              </div>
-            )}
-
-            {activeTab === 'home' && (
-              <HomeView
-                lang={lang}
-                portalData={portalData}
-                snapshot={snapshot}
-                alerts={alerts}
-                onNavigate={handleNavigate}
-              />
-            )}
-            {activeTab === 'marks' && (
-              <MarksView
-                lang={lang}
-                portalData={portalData}
-                snapshot={snapshot}
-              />
-            )}
-            {activeTab === 'att' && (
-              <AttendanceView
-                lang={lang}
-                portalData={portalData}
-                snapshot={snapshot}
-              />
-            )}
-            {activeTab === 'cgpa' && (
-              <CgpaSummaryCard lang={lang} semesters={snapshot.semesters} subjects={snapshot.subjects} />
-            )}
-            {activeTab === 'backlogs' && (
-              <ArrearsCard lang={lang} arrears={snapshot.arrears} />
-            )}
-            {activeTab === 'exams' && (
-              <EventsView lang={lang} portalData={portalData} />
-            )}
-            {activeTab === 'ptm' && <PtmView lang={lang} portalData={portalData} />}
-            {activeTab === 'calendar' && (
-              <CalendarView
-                lang={lang}
-                portalData={portalData}
-                snapshot={snapshot}
-              />
-            )}
-            {activeTab === 'alerts' && (
-              <AlertsView
-                lang={lang}
-                alerts={alerts}
-                onMarkAllRead={handleMarkAllAlertsRead}
-                onSelectAlert={handleSelectAlert}
-                onNavigate={handleNavigate}
-              />
-            )}
-            {activeTab === 'feedback' && (
-              <FeedbackView
-                lang={lang}
-                isOffline={isOffline}
-                portalData={portalData}
-                alerts={alerts}
-                sentMessages={sentMessages}
-                onSendMessage={handleSendMessage}
-                onNotify={showToast}
-              />
-            )}
-            {activeTab === 'contacts' && (
-              <MessagesView lang={lang} portalData={portalData} />
-            )}
-
-            <div className="footer-meta">
-              <button
-                type="button"
-                className={`btn soft ${tamClass}`}
-                onClick={handleLogout}
-              >
-                {t.logout}
-              </button>
-            </div>
-          </>
+          renderStudent()
         )}
       </main>
     </div>

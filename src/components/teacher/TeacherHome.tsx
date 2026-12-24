@@ -1,0 +1,104 @@
+import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { APP_TEXT } from '../../data/appText';
+import type { Lang } from '../../types';
+import { AttendanceSheet } from './AttendanceSheet';
+import { MarksSheet } from './MarksSheet';
+
+interface TeacherHomeProps {
+  lang: Lang;
+  onNotify: (msg: string) => void;
+}
+
+const SECTIONS = ['A', 'B', 'C'];
+
+export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
+  const t = APP_TEXT[lang];
+  const tamClass = lang === 'ta' ? 'tam' : '';
+  const [year, setYear] = useState<number | null>(null);
+  const [section, setSection] = useState<string | null>(null);
+  const [tab, setTab] = useState<'attendance' | 'marks'>('attendance');
+  /** Set by the open sheet while it has unsaved edits. */
+  const dirty = useRef(false);
+
+  const leave = (go: () => void) => {
+    if (dirty.current && !window.confirm(t.discard)) return;
+    dirty.current = false;
+    go();
+  };
+
+  if (year === null) {
+    return (
+      <div className={`anim-stagger ${tamClass}`}>
+        <h1 className="page-title">{t.classes}</h1>
+        {t.year.map((label, i) => (
+          <button key={label} type="button" className="card pick-row" onClick={() => setYear(i + 1)}>
+            {label}
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className={tamClass}>
+      <div className="subpage-bar">
+        <button
+          type="button"
+          className="back-pill-btn"
+          onClick={() => leave(() => (section ? setSection(null) : setYear(null)))}
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          {t.back}
+        </button>
+      </div>
+      <h1 className="page-title">
+        {t.year[year - 1]}
+        {section && ` · ${t.section(section)}`}
+      </h1>
+
+      {section === null ? (
+        <>
+          <p className="muted" style={{ fontSize: 13 }}>{t.chooseSection}</p>
+          {SECTIONS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              className="card pick-row"
+              onClick={() => {
+                setTab('attendance');
+                setSection(s);
+              }}
+            >
+              {t.section(s)}
+              <ChevronRight size={18} aria-hidden="true" />
+            </button>
+          ))}
+        </>
+      ) : (
+        <>
+          <div className="tabs" role="tablist">
+            {(['attendance', 'marks'] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                className={tab === key ? 'on' : ''}
+                onClick={() => leave(() => setTab(key))}
+              >
+                {t[key]}
+              </button>
+            ))}
+          </div>
+          {tab === 'attendance' ? (
+            <AttendanceSheet lang={lang} year={year} section={section} dirty={dirty} onNotify={onNotify} />
+          ) : (
+            <MarksSheet lang={lang} year={year} section={section} dirty={dirty} onNotify={onNotify} />
+          )}
+        </>
+      )}
+    </div>
+  );
+}

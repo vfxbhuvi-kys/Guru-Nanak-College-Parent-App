@@ -30,15 +30,11 @@ export function MarksView({ lang, portalData, snapshot }: MarksViewProps) {
   const tamClass = lang === 'ta' ? 'tam' : '';
   const [activeExam, setActiveExam] = useState<MarkCategory>('in');
 
-  const totalScore = snapshot.subjects.reduce(
-    (sum, s) => sum + s[activeExam][0],
-    0
-  );
-  const totalMax = snapshot.subjects.reduce(
-    (sum, s) => sum + s[activeExam][1],
-    0
-  );
-  const studentAvg = calcPct(totalScore, totalMax);
+  const entered = snapshot.subjects.filter((s) => !s.missing?.includes(activeExam));
+  const totalScore = entered.reduce((sum, s) => sum + s[activeExam][0], 0);
+  const totalMax = entered.reduce((sum, s) => sum + s[activeExam][1], 0);
+  const studentAvg = entered.length ? `${calcPct(totalScore, totalMax)}%` : '-';
+  const classAvg = portalData.classAvg[activeExam];
 
   return (
     <div className="anim-stagger">
@@ -64,17 +60,18 @@ export function MarksView({ lang, portalData, snapshot }: MarksViewProps) {
 
         {snapshot.subjects.map((sub) => {
           const [scored, max] = sub[activeExam];
-          const p = calcPct(scored, max);
+          const missing = sub.missing?.includes(activeExam);
+          const p = missing ? 0 : calcPct(scored, max);
           const tier = statusTier(p);
           return (
             <div key={sub.code} className="item">
               <div className="row">
                 <span className={tamClass} style={{ fontWeight: 700 }}>
                   {pickText(sub, lang)}
-                  <span className="grade-badge">{sub.grade}</span>
+                  {sub.grade !== '-' && <span className="grade-badge">{sub.grade}</span>}
                 </span>
-                <span className={`pill ${tier}`}>
-                  {scored} / {max}
+                <span className={`pill ${missing ? '' : tier}`}>
+                  {missing ? '-' : scored} / {max}
                 </span>
               </div>
               <div className={`bar ${tier === 'good' ? '' : tier}`}>
@@ -93,10 +90,10 @@ export function MarksView({ lang, portalData, snapshot }: MarksViewProps) {
           }}
         >
           <span>
-            {t.studentAvg}: <b>{studentAvg}%</b>
+            {t.studentAvg}: <b>{studentAvg}</b>
           </span>
           <span>
-            {t.classAvg}: <b>{portalData.classAvg[activeExam]}%</b>
+            {t.classAvg}: <b>{classAvg === null ? '-' : `${classAvg}%`}</b>
           </span>
         </div>
       </div>

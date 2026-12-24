@@ -43,6 +43,11 @@ export function EventsView({ lang, portalData }: EventsViewProps) {
       <div className="card">
         <h2 className={tamClass}>📝 {t.examTimetableTitle}</h2>
 
+        {portalData.examTimetable.length === 0 && (
+          <div className={`empty ${tamClass}`}>
+            {lang === 'ta' ? 'தேர்வு அட்டவணை இன்னும் வெளியிடப்படவில்லை.' : 'The exam timetable is not published yet.'}
+          </div>
+        )}
         {portalData.examTimetable.map((ex) => {
           const [monthStr, dayStr] = ex.d.split(' ');
           const isArrear = ex.kind === 'arrear';

@@ -59,9 +59,6 @@ export function HomeView({
     <div className="anim-stagger">
       {/* First Page Header: Greeting + Student Name + Dept & Roll */}
       <div style={{ padding: '4px 2px 12px' }}>
-        <div className="sample-banner-tag" style={{ marginBottom: 6 }}>
-          {t.sampleProfileTag} · {st.reg}
-        </div>
         <div className={`muted ${tamClass}`} style={{ fontSize: 13 }}>
           {t.helloGreeting}
         </div>
@@ -82,8 +79,8 @@ export function HomeView({
           onClick={() => onNavigate('att')}
         >
           <div className={`uber-stat-label ${tamClass}`}>{t.overall}</div>
-          <div className={`uber-stat-value ${statusTier(att.effectivePct)}`}>
-            {att.effectivePct}%
+          <div className={`uber-stat-value ${att.totalSum ? statusTier(att.effectivePct) : ''}`}>
+            {att.totalSum ? `${att.effectivePct}%` : '-'}
           </div>
         </button>
 
@@ -95,7 +92,7 @@ export function HomeView({
         >
           <div className={`uber-stat-label ${tamClass}`}>{t.currentCgpa}</div>
           <div className="uber-stat-value">
-            {latestSem?.cgpa.toFixed(2)}
+            {latestSem?.cgpa.toFixed(2) ?? '-'}
           </div>
         </button>
       </div>

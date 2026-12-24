@@ -17,7 +17,7 @@ export function CalendarView({
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
 
-  const [calMonth, setCalMonth] = useState('2026-12');
+  const [calMonth, setCalMonth] = useState(portalData.today.slice(0, 7));
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
   const [year, month] = calMonth.split('-').map(Number);
@@ -38,7 +38,8 @@ export function CalendarView({
       selectedDay,
       snapshot.absentDates,
       portalData.today,
-      portalData.holidays
+      portalData.holidays,
+      snapshot.marked
     );
     const [yy, mm, dd] = selectedDay.split('-').map(Number);
     const holidayObj = portalData.holidays[selectedDay];
@@ -51,7 +52,9 @@ export function CalendarView({
           ? t.present
           : st === 'absent'
             ? t.absent
-            : '';
+            : st === 'unmarked'
+              ? '-'
+              : '';
     const colorClass =
       st === 'absent' ? 'low' : st === 'present' ? 'good' : 'mid';
     dayDetailContent = (
@@ -103,13 +106,15 @@ export function CalendarView({
               dateKey,
               snapshot.absentDates,
               portalData.today,
-              portalData.holidays
+              portalData.holidays,
+              snapshot.marked
             );
             const clsMap = {
               present: 'p',
               absent: 'a',
               holiday: 'h',
               future: 'f',
+              unmarked: '',
             };
             const isToday = dateKey === portalData.today;
             const isSelected = dateKey === selectedDay;

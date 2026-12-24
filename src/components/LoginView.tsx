@@ -1,60 +1,41 @@
 import { useState, type FormEvent } from 'react';
-import { SAMPLE_ACCOUNTS } from '../data/sampleStudents';
-import { TRANSLATIONS, pickText } from '../data/translations';
-import { TEACHER_DEMO_CREDENTIALS } from '../services/dataSource';
-import type { Lang, UserRole } from '../types';
+import { APP_TEXT } from '../data/appText';
+import { api, ApiError, setAuthToken } from '../services/api';
+import type { Lang } from '../types';
+import type { Session } from '../utils/storage';
 
 interface LoginViewProps {
   lang: Lang;
-  initialUsername: string;
-  onAuthenticateParent: (username: string, password: string) => Promise<string | null>;
-  onAuthenticateTeacher: (username: string, password: string) => Promise<boolean>;
-  onParentSuccess: (regNo: string) => void;
-  onTeacherSuccess: () => void;
+  onSignedIn: (session: Session) => void;
 }
 
-export function LoginView({
-  lang,
-  initialUsername,
-  onAuthenticateParent,
-  onAuthenticateTeacher,
-  onParentSuccess,
-  onTeacherSuccess,
-}: LoginViewProps) {
-  const t = TRANSLATIONS[lang];
+export function LoginView({ lang, onSignedIn }: LoginViewProps) {
+  const t = APP_TEXT[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
-  const [role, setRole] = useState<UserRole>('parent');
-  const [regInput, setRegInput] = useState(initialUsername || '23UCS017');
-  const [pinInput, setPinInput] = useState('');
+  const [role, setRole] = useState<'student' | 'teacher'>('student');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  function switchRole(nextRole: UserRole) {
-    setRole(nextRole);
-    setError('');
-  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setSubmitting(true);
+    setError('');
     try {
-      if (role === 'teacher') {
-        const ok = await onAuthenticateTeacher(pinInput.trim(), '');
-        if (!ok) {
-          setError(t.teacherPinWrong);
-          return;
-        }
-        setError('');
-        onTeacherSuccess();
-      } else {
-        const regNo = await onAuthenticateParent(regInput.trim(), '');
-        if (!regNo) {
-          setError(t.wrongCredentials);
-          return;
-        }
-        setError('');
-        onParentSuccess(regNo);
+      const session = await api.login(username.trim(), password);
+      if (session.user.role !== role) {
+        setAuthToken(session.token);
+        api.logout().catch(() => undefined);
+        setAuthToken('');
+        setError(t.wrongRole(t[role]));
+        return;
       }
+      onSignedIn(session);
+    } catch (err) {
+      const status = err instanceof ApiError ? err.status : 0;
+      setError(status === 401 ? t.wrongLogin : status === 429 ? t.locked : t.noConnection);
     } finally {
       setSubmitting(false);
     }
@@ -70,99 +51,62 @@ export function LoginView({
           style={{ width: 88, height: 88, objectFit: 'contain', marginBottom: 14 }}
         />
         <h1 style={{ fontSize: 22, fontWeight: 800, margin: '0 0 5px' }}>Guru Nanak College</h1>
-        <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-          {lang === 'ta' ? 'பெற்றோர் மற்றும் ஆசிரியர் உள்நுழைவு' : 'Parent & Teacher Portal'}
-        </p>
       </div>
 
-      <div className="role-switch login-role-switch" role="tablist" aria-label="Choose login type">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={role === 'parent'}
-          className={role === 'parent' ? 'on' : ''}
-          onClick={() => switchRole('parent')}
-        >
-          {t.parentRole}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={role === 'teacher'}
-          className={role === 'teacher' ? 'on' : ''}
-          onClick={() => switchRole('teacher')}
-        >
-          {t.teacherRole}
-        </button>
+      <div className="role-switch login-role-switch" role="tablist">
+        {(['student', 'teacher'] as const).map((r) => (
+          <button
+            key={r}
+            type="button"
+            role="tab"
+            aria-selected={role === r}
+            className={role === r ? 'on' : ''}
+            onClick={() => {
+              setRole(r);
+              setError('');
+            }}
+          >
+            {t[r]}
+          </button>
+        ))}
       </div>
 
       <div style={{ textAlign: 'left' }}>
-        <h2 style={{ fontSize: 21, fontWeight: 800, margin: '8px 2px 4px' }}>
-          {role === 'teacher' ? t.teacherLogin : t.login}
-        </h2>
-        <p className="muted" style={{ fontSize: 13, margin: '0 2px 14px' }}>
-          {role === 'teacher' ? t.teacherLoginSub : t.loginSub}
-        </p>
-
+        <h2 style={{ fontSize: 21, fontWeight: 800, margin: '8px 2px 14px' }}>{t.loginTitle}</h2>
         <div className="card login-form-glass" style={{ marginTop: 0 }}>
           <form onSubmit={handleSubmit}>
-            {role === 'parent' ? (
-              <>
-                <label className="field-label" htmlFor="reg-login" style={{ marginTop: 0 }}>
-                  {t.regInputLbl}
-                </label>
-                <input
-                  id="reg-login"
-                  value={regInput}
-                  onChange={(e) => setRegInput(e.target.value)}
-                  placeholder={t.regInputPlaceholder}
-                  autoCapitalize="characters"
-                />
-              </>
-            ) : (
-              <>
-                <label className="field-label" htmlFor="teacher-pin" style={{ marginTop: 0 }}>
-                  {t.teacherPinLbl}
-                </label>
-                <input
-                  id="teacher-pin"
-                  inputMode="numeric"
-                  maxLength={8}
-                  value={pinInput}
-                  onChange={(e) => setPinInput(e.target.value)}
-                  placeholder={TEACHER_DEMO_CREDENTIALS.pin}
-                />
-              </>
-            )}
-            <div className="err">{error}</div>
+            <label className="field-label" htmlFor="login-user" style={{ marginTop: 0 }}>
+              {role === 'student' ? t.studentUsername : t.username}
+            </label>
+            <input
+              id="login-user"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+            />
+            <label className="field-label" htmlFor="login-pass">{t.password}</label>
+            <input
+              id="login-pass"
+              type={show ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+            />
+            <label className="check-row">
+              <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
+              {t.showPassword}
+            </label>
+            <div className="err" role="alert">{error}</div>
             <button className="btn" type="submit" disabled={submitting} style={{ borderRadius: 12, marginTop: 8 }}>
-              {submitting ? (lang === 'ta' ? 'உள்நுழைகிறது…' : 'Signing in…') : t.continueBtn}
+              {submitting ? t.signingIn : t.signIn}
             </button>
           </form>
         </div>
       </div>
-
-      {role === 'parent' && (
-        <details className="card sample-login-card login-samples-glass" style={{ textAlign: 'left', marginTop: 14 }}>
-          <summary style={{ cursor: 'pointer', fontWeight: 800, fontSize: 13 }}>
-            {t.sampleAccountsTitle}
-          </summary>
-          <p className="muted" style={{ fontSize: 12, margin: '8px 0' }}>{t.sampleAccountsHint}</p>
-          <div className="sample-account-list">
-            {SAMPLE_ACCOUNTS.map((acc) => (
-              <div key={acc.reg} className="sample-account-row">
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 800, fontSize: 13 }}>{pickText(acc.dataset.student.name, lang)}</div>
-                  <div className="muted" style={{ fontSize: 11 }}>{acc.reg}</div>
-                </div>
-                <button type="button" className="sample-preview-btn" onClick={() => onParentSuccess(acc.reg)}>
-                  {t.useSample}
-                </button>
-              </div>
-            ))}
-          </div>
-        </details>
-      )}
     </div>
   );
 }

@@ -2,8 +2,6 @@ export type Lang = 'en' | 'ta';
 
 export type ThemeMode = 'auto' | 'light' | 'dark';
 
-export type UserRole = 'parent' | 'teacher';
-
 export type TabId =
   | 'home'
   | 'marks'
@@ -15,8 +13,7 @@ export type TabId =
   | 'calendar'
   | 'alerts'
   | 'contacts'
-  | 'feedback'
-  | 'admin';
+  | 'feedback';
 
 export type MarkCategory = 'in' | 'mo' | 'un' | 'sem';
 
@@ -49,6 +46,8 @@ export interface SubjectRecord {
   un: [number, number];
   sem: [number, number];
   att: [number, number];
+  /** Mark categories the teacher has not entered yet. */
+  missing?: MarkCategory[];
 }
 
 export interface PeriodDefinition {
@@ -144,7 +143,7 @@ export interface AttendancePolicyInfo {
 
 /**
  * Normalized data contract consumed by every UI view in the app.
- * Future database integrations (REST, Supabase, Firebase, etc.) map into this shape.
+ * The server builds this shape from the database (server/dataset.ts).
  */
 export interface ParentPortalDataset {
   college: LocalizedText;
@@ -155,9 +154,11 @@ export interface ParentPortalDataset {
   semesters: SemesterGpaRecord[];
   arrears: ArrearRecord[];
   initialAlerts: ParentAlert[];
-  classAvg: Record<MarkCategory, number>;
+  classAvg: Record<MarkCategory, number | null>;
   attendance: AttendancePolicyInfo;
   absent: Record<string, number[]>;
+  /** Periods the teacher has recorded, by date. */
+  marked: Record<string, number[]>;
   holidays: Record<string, LocalizedText>;
   today: string;
   events: CollegeEvent[];
@@ -177,57 +178,6 @@ export interface OfflineSnapshot {
   condonationDays: number;
   withheld: boolean;
   absentDates: Record<string, number[]>;
+  marked: Record<string, number[]>;
   absentPeriods: Record<string, number[]>;
-}
-
-/**
- * Shape for future external database / backend API responses.
- */
-export interface ExternalDbPayload {
-  college_name_en?: string;
-  college_name_ta?: string;
-  student?: {
-    name_en?: string;
-    name_ta?: string;
-    initials?: string;
-    dept_en?: string;
-    dept_ta?: string;
-    year_en?: string;
-    year_ta?: string;
-    roll_no?: string;
-    register_no?: string;
-  };
-  subjects?: SubjectRecord[];
-  periods?: PeriodDefinition[];
-  absent_periods?: Record<string, number[]>;
-  semesters?: SemesterGpaRecord[];
-  arrears?: ArrearRecord[];
-  alerts?: ParentAlert[];
-  class_avg?: Record<MarkCategory, number>;
-  attendance_policy?: {
-    condonation_days?: number;
-    condonation_note_en?: string;
-    condonation_note_ta?: string;
-    withheld?: boolean;
-  };
-  absent_dates?: Record<string, number[]>;
-  holidays?: Record<string, LocalizedText>;
-  today?: string;
-  events?: CollegeEvent[];
-  ptm_info?: PtmSchedule;
-  exam_timetable?: ExamScheduleItem[];
-  contacts?: StaffContact[];
-  teacher_feedback?: TeacherFeedback[];
-}
-
-export interface ParentDataSource {
-  authenticateParent(username: string, password: string): Promise<string | null>;
-  authenticateTeacher(username: string, password: string): Promise<boolean>;
-  fetchPortalData(regNo: string): Promise<ParentPortalDataset>;
-  saveTeacherStudentUpdate(
-    regNo: string,
-    updated: ParentPortalDataset
-  ): Promise<void>;
-  resetTeacherStudentUpdate(regNo: string): Promise<ParentPortalDataset>;
-  sendMessage(regNo: string, subjectIndex: number, text: string): Promise<void>;
 }

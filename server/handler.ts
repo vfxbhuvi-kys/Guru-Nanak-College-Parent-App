@@ -1,0 +1,230 @@
+import { COLLEGE_DATA } from '../src/data/collegeData.js';
+import { newToken, tokenHash, verifyPassword } from './auth.js';
+import { buildDataset, CATEGORIES } from './dataset.js';
+import type { Db } from './db.js';
+
+export interface Result {
+  status: number;
+  body: any;
+}
+
+const SESSION_DAYS = 30;
+const MAX_FAILURES = 10;
+const LOCK_MINUTES = 15;
+
+class BadRequest extends Error {}
+function check(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new BadRequest(message);
+}
+
+const fail = (status: number, error: string): Result => ({ status, body: { error } });
+const ok = (body: unknown = { ok: true }): Result => ({ status: 200, body });
+
+/** The college's calendar day, whatever timezone the server runs in. */
+export const collegeDate = (now: Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(now);
+
+const publicUser = (u: any) => ({
+  username: u.username,
+  role: u.role,
+  name: { en: u.name_en, ta: u.name_ta },
+});
+
+async function login(db: Db, body: any, now: Date): Promise<Result> {
+  const username = String(body?.username ?? '').trim().toLowerCase();
+  const password = String(body?.password ?? '');
+  if (!username || !password || password.length > 200) return fail(401, 'wrong_credentials');
+
+  const user = (await db.query('SELECT * FROM users WHERE lower(username) = $1', [username])).rows[0];
+  if (!user) return fail(401, 'wrong_credentials');
+  if (user.locked_until && user.locked_until > now) return fail(429, 'locked');
+
+  if (!verifyPassword(password, user.password_hash)) {
+    await db.query(
+      `UPDATE users SET
+         locked_until = CASE WHEN failed_count + 1 >= $2 THEN $3::timestamptz END,
+         failed_count = CASE WHEN failed_count + 1 >= $2 THEN 0 ELSE failed_count + 1 END
+       WHERE id = $1`,
+      [user.id, MAX_FAILURES, new Date(now.getTime() + LOCK_MINUTES * 60_000)]
+    );
+    return fail(401, 'wrong_credentials');
+  }
+
+  const token = newToken();
+  await db.query('UPDATE users SET failed_count = 0, locked_until = NULL WHERE id = $1', [user.id]);
+  await db.query('DELETE FROM sessions WHERE expires_at <= $1', [now]);
+  await db.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)', [
+    tokenHash(token),
+    user.id,
+    new Date(now.getTime() + SESSION_DAYS * 86_400_000),
+  ]);
+  return ok({ token, user: publicUser(user) });
+}
+
+function parseClass(body: any) {
+  const year = body?.year;
+  const section = body?.section;
+  check([1, 2, 3].includes(year) && ['A', 'B', 'C'].includes(section), 'bad_class');
+  return { year: year as number, section: section as string };
+}
+
+function parseDay(value: unknown, now: Date): string {
+  check(typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value), 'bad_date');
+  const date = new Date(`${value}T00:00:00Z`);
+  check(!Number.isNaN(date.getTime()) && date.toISOString().startsWith(value), 'bad_date');
+  check(value <= collegeDate(now), 'future_date');
+  check(date.getUTCDay() !== 0 && !COLLEGE_DATA.holidays[value], 'holiday');
+  return value;
+}
+
+async function classList(db: Db, body: any, now: Date): Promise<Result> {
+  const { year, section } = parseClass(body);
+  const day = parseDay(body?.date, now);
+  const students = (
+    await db.query(
+      `SELECT id, username, name_en, name_ta, roll_no FROM users
+       WHERE role = 'student' AND class_year = $1 AND section = $2 ORDER BY roll_no, id`,
+      [year, section]
+    )
+  ).rows;
+  const rows = (
+    await db.query('SELECT student_id, period, present FROM attendance WHERE day = $1 AND student_id = ANY($2)', [
+      day,
+      students.map((s) => s.id),
+    ])
+  ).rows;
+  return ok({
+    students: students.map((s) => ({
+      id: s.id,
+      reg: s.username,
+      roll: s.roll_no,
+      name: { en: s.name_en, ta: s.name_ta },
+      periods: Object.fromEntries(rows.filter((r) => r.student_id === s.id).map((r) => [r.period, r.present])),
+    })),
+  });
+}
+
+async function saveAttendance(db: Db, body: any, teacherId: number, now: Date): Promise<Result> {
+  const { year, section } = parseClass(body);
+  const day = parseDay(body?.date, now);
+  const periods: unknown = body?.periods;
+  check(
+    Array.isArray(periods) && periods.length > 0 && new Set(periods).size === periods.length &&
+      periods.every((p) => [1, 2, 3, 4, 5].includes(p)),
+    'bad_period'
+  );
+  const entries: any = body?.entries;
+  check(
+    Array.isArray(entries) && entries.length > 0 &&
+      entries.every((e) => Number.isInteger(e?.studentId) && typeof e?.present === 'boolean'),
+    'bad_entries'
+  );
+  const ids: number[] = entries.map((e: any) => e.studentId);
+  check(new Set(ids).size === ids.length, 'bad_entries');
+  const members = await db.query(
+    `SELECT id FROM users WHERE role = 'student' AND class_year = $1 AND section = $2 AND id = ANY($3)`,
+    [year, section, ids]
+  );
+  check(members.rows.length === ids.length, 'not_in_class');
+
+  // One statement, so a save is all or nothing.
+  await db.query(
+    `INSERT INTO attendance (student_id, day, period, present, marked_by)
+     SELECT e.student_id, $1::date, p.period, e.present, $2
+     FROM unnest($3::int[], $4::boolean[]) AS e(student_id, present)
+     CROSS JOIN unnest($5::int[]) AS p(period)
+     ON CONFLICT (student_id, day, period) DO UPDATE SET present = excluded.present, marked_by = excluded.marked_by`,
+    [day, teacherId, ids, entries.map((e: any) => e.present), periods]
+  );
+  return ok();
+}
+
+async function findStudent(db: Db, id: unknown) {
+  check(Number.isInteger(id), 'bad_student');
+  const student = (await db.query(`SELECT * FROM users WHERE id = $1 AND role = 'student'`, [id])).rows[0];
+  check(student, 'bad_student');
+  return student;
+}
+
+async function studentMarks(db: Db, body: any): Promise<Result> {
+  const student = await findStudent(db, body?.studentId);
+  const rows = (
+    await db.query(
+      `SELECT s.code, s.en, s.ta, m.internal, m.model, m.unit, m.sem FROM subjects s
+       LEFT JOIN marks m ON m.subject_code = s.code AND m.student_id = $1
+       WHERE s.class_year = $2 ORDER BY s.position`,
+      [student.id, student.class_year]
+    )
+  ).rows;
+  return ok({
+    subjects: rows.map((r) => ({
+      code: r.code, en: r.en, ta: r.ta, in: r.internal, mo: r.model, un: r.unit, sem: r.sem,
+    })),
+  });
+}
+
+async function saveMarks(db: Db, body: any): Promise<Result> {
+  const student = await findStudent(db, body?.studentId);
+  const marks: any = body?.marks;
+  check(Array.isArray(marks) && marks.length > 0, 'bad_marks');
+  const subjects = (await db.query('SELECT code FROM subjects WHERE class_year = $1', [student.class_year])).rows;
+  const codes: string[] = marks.map((m: any) => m?.code);
+  check(
+    new Set(codes).size === codes.length && codes.every((c) => subjects.some((s) => s.code === c)),
+    'bad_subject'
+  );
+  for (const m of marks) {
+    for (const { key, max } of CATEGORIES) {
+      check(m[key] === null || (Number.isInteger(m[key]) && m[key] >= 0 && m[key] <= max), 'bad_mark');
+    }
+  }
+  await db.query(
+    `INSERT INTO marks (student_id, subject_code, internal, model, unit, sem)
+     SELECT $1, * FROM unnest($2::text[], $3::int[], $4::int[], $5::int[], $6::int[])
+     ON CONFLICT (student_id, subject_code) DO UPDATE
+     SET internal = excluded.internal, model = excluded.model, unit = excluded.unit, sem = excluded.sem`,
+    [student.id, codes, ...CATEGORIES.map(({ key }) => marks.map((m: any) => m[key]))]
+  );
+  return ok();
+}
+
+export async function handle(
+  db: Db,
+  action: string,
+  body: unknown,
+  token: string,
+  now: Date = new Date()
+): Promise<Result> {
+  try {
+    if (action === 'login') return await login(db, body, now);
+
+    const user = (
+      await db.query(
+        `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+         WHERE s.token_hash = $1 AND s.expires_at > $2`,
+        [tokenHash(token), now]
+      )
+    ).rows[0];
+    if (!user) return fail(401, 'signed_out');
+
+    if (action === 'me') return ok({ user: publicUser(user) });
+    if (action === 'logout') {
+      await db.query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash(token)]);
+      return ok();
+    }
+    if (action === 'portal') {
+      if (user.role !== 'student') return fail(403, 'not_allowed');
+      return ok(await buildDataset(db, user.id, collegeDate(now)));
+    }
+
+    if (user.role !== 'teacher') return fail(403, 'not_allowed');
+    if (action === 'classList') return await classList(db, body, now);
+    if (action === 'saveAttendance') return await saveAttendance(db, body, user.id, now);
+    if (action === 'studentMarks') return await studentMarks(db, body);
+    if (action === 'saveMarks') return await saveMarks(db, body);
+    return fail(404, 'unknown_action');
+  } catch (error) {
+    if (error instanceof BadRequest) return fail(400, error.message);
+    throw error;
+  }
+}

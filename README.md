@@ -1,19 +1,23 @@
 # Guru-Nanak-College-Parent-App
 
-Bilingual (English & Tamil) Parent Portal & Teacher Prototype web app / PWA for Guru Nanak College built with React, TypeScript, and Vite in a clean **Uber-inspired black-and-white UI**.
+Bilingual (English & Tamil) Parent Portal & Teacher web app / PWA for Guru Nanak College built with React, TypeScript, and Vite in a clean **Uber-inspired black-and-white UI**.
 
 ## Features
 
-- **Username & Password Sign-In (Parent + Teacher Admin)**:
-  - **5 Sample Student Profiles** across Year 1, Year 2, and Year 3 (`23UCS017`, `24BBA042`, `22UCM108`, `23UEC029`, `24UBT015`, password: `parent123`).
-  - **Teacher Admin Panel** (`teacher` / `admin123`): Edit 5-period attendance (`P1`–`P5`), condonation, withheld status, and **Internal (`/50`), Model (`/100`), Unit (`/50`), and Semester (`/100`)** marks with instant **Preview as Parent**.
-- **Uber-Style Home Hub (No Bottom Navigation Bar)**:
-  - **Student Name** + `SAMPLE PROFILE` tag at the top, followed directly by **Overall Attendance** and **Overall CGPA**, and a touch-and-click **2×2 Icon Hub** for Marks, 5-Period Attendance, Exams & PTM, and Messages.
-- **Dynamic Island Notifications**: Top animated pill showing unread alerts, result release banners, and live action feedback.
-- **Marks, CGPA & Arrears**: Academic Summary ring, Semester-wise GPA tiles, Internal/Model/Unit/Semester marks, and Backlog & Arrears tracker.
-- **5-Period Attendance & Calendar**: `SAMPLE PROFILE` tag, `Choose Month` dropdown (`Date | P1 | P2 | P3 | P4 | P5` `P`/`A` table + totals), percentage-only subject bars, and monthly attendance calendar.
-- **Exam Timetable, PTM & Quick Support**: Fixed PTM (`Dec 18 · 1:00 PM – 3:00 PM`), Exam Timetable with hall & seat details, and one-tap **Call / WhatsApp / SMS** contacts.
-- **Offline Mode & Future Database Adapter**: Automatic local caching + `ParentDataSource` (`src/services/dataSource.ts`) ready for REST/Firebase/Supabase integration.
+- **Sign-in** with username and password. Students use their register number.
+- **Teacher:** BCA 1st / 2nd / 3rd year → section A / B / C → attendance (whole day or one period) and marks.
+- **Student:** own attendance, marks, CGPA and calendar. PTM, events and contacts are still sample content.
+- **Side menu:** English / Tamil and sign out.
+
+## Database (Neon)
+
+The API in `api/app.ts` needs `DATABASE_URL` (a Neon pooled connection string), set in Vercel under Settings → Environment Variables. To create the tables and sample accounts:
+
+```bash
+DATABASE_URL='...' TEACHER_PASSWORD='...' STUDENT_PASSWORD='...' npm run db:setup
+```
+
+It adds what is missing and never changes an existing password.
 
 ## Run Locally
 
@@ -21,3 +25,5 @@ Bilingual (English & Tamil) Parent Portal & Teacher Prototype web app / PWA for 
 npm install
 npm run dev
 ```
+
+For local development put `DATABASE_URL` in `.env.local` (git-ignored). `npm test` needs a throwaway local Postgres, set with `TEST_DATABASE_URL`; it drops the tables there.

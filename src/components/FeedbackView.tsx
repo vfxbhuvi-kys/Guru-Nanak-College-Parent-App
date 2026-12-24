@@ -1,11 +1,11 @@
 import { MessageSquareText } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { APP_TEXT } from '../data/appText';
 import { pickText, TRANSLATIONS } from '../data/translations';
 import type { Lang, ParentAlert, ParentPortalDataset, SentMessage } from '../types';
 
 interface FeedbackViewProps {
   lang: Lang;
-  isOffline: boolean;
   portalData: ParentPortalDataset;
   alerts: ParentAlert[];
   sentMessages: SentMessage[];
@@ -15,7 +15,6 @@ interface FeedbackViewProps {
 
 export function FeedbackView({
   lang,
-  isOffline,
   portalData,
   alerts,
   sentMessages,
@@ -69,7 +68,7 @@ export function FeedbackView({
     }
     onSendMessage(subjectIndex, cleaned);
     setMessageDraft('');
-    onNotify(isOffline ? t.queuedToast : t.sentToast);
+    onNotify(APP_TEXT[lang].saved);
   }
 
   return (
@@ -121,6 +120,11 @@ export function FeedbackView({
 
       <section className="card message-compose-card">
         <h2 className={tamClass}>✏️ {t.write}</h2>
+        <div className={`note-box warn ${tamClass}`}>
+          {isTamil
+            ? 'செய்திகள் இந்தக் கைப்பேசியில் மட்டுமே சேமிக்கப்படும். ஆசிரியருக்கு இன்னும் அனுப்பப்படாது.'
+            : 'Messages are only saved on this phone. They do not reach the teacher yet.'}
+        </div>
         <form onSubmit={handleMessageSubmit}>
           <label htmlFor="feedback-message-subject" className={`field-label ${tamClass}`}>{t.subj}</label>
           <select

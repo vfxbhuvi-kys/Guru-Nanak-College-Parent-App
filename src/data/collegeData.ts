@@ -252,6 +252,7 @@ export const COLLEGE_DATA = {
     '2026-11': [3, 9, 17, 24],
     '2026-12': [2, 7],
   } as Record<string, number[]>,
+  marked: {} as Record<string, number[]>,
   holidays: {
     '2026-11-04': { en: 'Deepavali', ta: 'தீபாவளி' },
     '2026-12-25': { en: 'Christmas', ta: 'கிறிஸ்துமஸ்' },
