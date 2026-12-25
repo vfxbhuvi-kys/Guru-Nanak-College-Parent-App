@@ -183,17 +183,6 @@ export function AttendanceView({
           </table>
         </div>
 
-        <div className={`period-key-box ${tamClass}`}>
-          <div className="period-key-title">{t.periodLegendTitle}</div>
-          <div className="period-key-grid">
-            {portalData.periods.map((pDef) => (
-              <span key={pDef.period} className="period-key-item">
-                <b>P{pDef.period}:</b>{' '}
-                {pickText(snapshot.subjects[pDef.subjectIndex], lang)}
-              </span>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );
