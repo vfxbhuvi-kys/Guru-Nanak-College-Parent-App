@@ -14,13 +14,15 @@ export interface CsvStudent {
 // The 2025 batch is in its second year in 2026-27.
 const CLASS_YEAR = 2;
 
-// The list has no section column. It is three alphabetical blocks by S.No:
-// 1-47, 48-93 and 94 onwards (late admissions are at the end).
-const sectionFor = (serial: number) => (serial <= 47 ? 'A' : serial <= 93 ? 'B' : 'C');
+// The list has no section column, so sections go by S.No:
+// 1-48 is A, 49-93 is B and 94-142 is C. 143-148 are not to be imported.
+const LAST_SERIAL = 142;
+const sectionFor = (serial: number) => (serial <= 48 ? 'A' : serial <= 93 ? 'B' : 'C');
 
 export function parseStudents(csv: string): CsvStudent[] {
   const sizes = { A: 0, B: 0, C: 0 };
-  return [...csv.matchAll(/^(\d+),(\d{13}),([^,\r\n]+)/gm)].map(([, serial, reg, name]) => {
+  const rows = [...csv.matchAll(/^(\d+),(\d{13}),([^,\r\n]+)/gm)].filter((r) => Number(r[1]) <= LAST_SERIAL);
+  return rows.map(([, serial, reg, name]) => {
     const section = sectionFor(Number(serial));
     return { reg, name: name.trim().replace(/\s+/g, ' '), section, rollNo: ++sizes[section] };
   });

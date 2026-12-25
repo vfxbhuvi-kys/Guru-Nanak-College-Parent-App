@@ -186,15 +186,17 @@ test('bad feedback is refused', async () => {
 test('CSV students are imported once, with register number as username', async () => {
   const csv = [
     ',"COLLEGE\nDATA LIST",,,', 'S.No,Registration No,Student Name,,',
-    '1,2513141033001, TEST  ONE,,', '48,2513141033049,TEST TWO ,,', '94,2513141033099, TEST THREE,,', ',,,,',
+    '1,2513141033001, TEST  ONE,,', '48,2513141033049,TEST TWO ,,', '94,2513141033099, TEST THREE,,', '49,2513141033050,TEST FOUR,,',
+    '144,2513141033150,TEST WITHDRAWN,,', ',,,,',
   ].join('\r\n');
   const rows = parseStudents(csv);
   assert.deepEqual(rows.map((r) => [r.reg, r.name, r.section, r.rollNo]), [
     ['2513141033001', 'TEST ONE', 'A', 1],
-    ['2513141033049', 'TEST TWO', 'B', 1],
+    ['2513141033049', 'TEST TWO', 'A', 2],
     ['2513141033099', 'TEST THREE', 'C', 1],
+    ['2513141033050', 'TEST FOUR', 'B', 1],
   ]);
-  assert.equal(await importStudents(db, rows, '1234'), 3);
+  assert.equal(await importStudents(db, rows, '1234'), 4);
   const before = (await db.query('SELECT count(*) FROM users')).rows[0].count;
   assert.equal(await importStudents(db, rows, 'other'), 0);
   assert.equal((await db.query('SELECT count(*) FROM users')).rows[0].count, before);
