@@ -11,6 +11,7 @@ export interface Result {
 const SESSION_DAYS = 30;
 const MAX_FAILURES = 10;
 const LOCK_MINUTES = 15;
+const MAX_MESSAGE = 1000;
 
 class BadRequest extends Error {}
 function check(condition: unknown, message: string): asserts condition {
@@ -188,6 +189,92 @@ async function saveMarks(db: Db, body: any): Promise<Result> {
   return ok();
 }
 
+/** One alert when an id is given, otherwise all of this student's alerts. */
+async function alertsRead(db: Db, body: any, studentId: number): Promise<Result> {
+  const id = body?.id === undefined ? null : Number(body.id);
+  check(id === null || Number.isInteger(id), 'bad_alert');
+  await db.query('UPDATE alerts SET is_read = true WHERE student_id = $1 AND ($2::int IS NULL OR id = $2)', [
+    studentId,
+    id,
+  ]);
+  return ok();
+}
+
+/** Students have one thread, their own; a teacher says whose. */
+const threadOf = async (db: Db, body: any, user: any) =>
+  user.role === 'student' ? user : await findStudent(db, body?.studentId);
+
+async function feedbackList(db: Db, body: any, user: any): Promise<Result> {
+  const student = await threadOf(db, body, user);
+  const rows = (
+    await db.query(
+      `SELECT f.id, f.body, f.subject_code, f.created_at, u.role, u.name_en, u.name_ta
+       FROM feedback f JOIN users u ON u.id = f.author_id
+       WHERE f.student_id = $1 ORDER BY f.id`,
+      [student.id]
+    )
+  ).rows;
+  return ok({
+    messages: rows.map((r) => ({
+      id: r.id,
+      from: r.role,
+      name: { en: r.name_en, ta: r.name_ta },
+      subject: r.subject_code,
+      text: r.body,
+      at: r.created_at,
+    })),
+  });
+}
+
+async function feedbackSend(db: Db, body: any, user: any, now: Date): Promise<Result> {
+  const student = await threadOf(db, body, user);
+  const text = typeof body?.text === 'string' ? body.text.trim() : '';
+  check(text.length > 0 && text.length <= MAX_MESSAGE, 'bad_message');
+  const subject: unknown = body?.subject ?? null;
+  if (subject !== null) {
+    const found = await db.query('SELECT 1 FROM subjects WHERE code = $1 AND class_year = $2', [
+      subject,
+      student.class_year,
+    ]);
+    check(found.rows.length === 1, 'bad_subject');
+  }
+  await db.query(
+    'INSERT INTO feedback (student_id, author_id, subject_code, body, created_at) VALUES ($1, $2, $3, $4, $5)',
+    [student.id, user.id, subject, text, now]
+  );
+  return ok();
+}
+
+/** A class for the teacher: threads waiting for a reply first, then the latest. */
+async function feedbackInbox(db: Db, body: any): Promise<Result> {
+  const { year, section } = parseClass(body);
+  const rows = (
+    await db.query(
+      `SELECT u.id, u.username, u.roll_no, u.name_en, u.name_ta,
+              count(f.id)::int AS count, coalesce(a.role = 'student', false) AS awaiting
+       FROM users u
+       LEFT JOIN feedback f ON f.student_id = u.id
+       LEFT JOIN LATERAL (SELECT max(id) AS id FROM feedback WHERE student_id = u.id) last ON true
+       LEFT JOIN feedback l ON l.id = last.id
+       LEFT JOIN users a ON a.id = l.author_id
+       WHERE u.role = 'student' AND u.class_year = $1 AND u.section = $2
+       GROUP BY u.id, a.role, last.id
+       ORDER BY awaiting DESC, last.id DESC NULLS LAST, u.roll_no, u.id`,
+      [year, section]
+    )
+  ).rows;
+  return ok({
+    students: rows.map((r) => ({
+      id: r.id,
+      reg: r.username,
+      roll: r.roll_no,
+      name: { en: r.name_en, ta: r.name_ta },
+      count: r.count,
+      awaitingReply: r.awaiting,
+    })),
+  });
+}
+
 export async function handle(
   db: Db,
   action: string,
@@ -217,7 +304,15 @@ export async function handle(
       return ok(await buildDataset(db, user.id, collegeDate(now)));
     }
 
+    if (action === 'alertsRead') {
+      if (user.role !== 'student') return fail(403, 'not_allowed');
+      return await alertsRead(db, body, user.id);
+    }
+    if (action === 'feedbackList') return await feedbackList(db, body, user);
+    if (action === 'feedbackSend') return await feedbackSend(db, body, user, now);
+
     if (user.role !== 'teacher') return fail(403, 'not_allowed');
+    if (action === 'feedbackInbox') return await feedbackInbox(db, body);
     if (action === 'classList') return await classList(db, body, now);
     if (action === 'saveAttendance') return await saveAttendance(db, body, user.id, now);
     if (action === 'studentMarks') return await studentMarks(db, body);

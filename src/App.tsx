@@ -20,7 +20,7 @@ import { APP_TEXT } from './data/appText';
 import { COLLEGE_DATA } from './data/collegeData';
 import { TRANSLATIONS } from './data/translations';
 import { api, setAuthToken, setSignedOutHandler } from './services/api';
-import type { Lang, SentMessage, TabId, ThemeMode } from './types';
+import type { Lang, TabId, ThemeMode } from './types';
 import { buildSnapshot, storage, type Session, type StudentCache } from './utils/storage';
 
 export function App() {
@@ -33,9 +33,6 @@ export function App() {
   });
   const [cache, setCache] = useState<StudentCache | null>(() => storage.getCache());
   const [loadFailed, setLoadFailed] = useState(false);
-  const [sentMessages, setSentMessages] = useState<SentMessage[]>(() =>
-    storage.getSentMessages()
-  );
   const [isOffline, setIsOffline] = useState<boolean>(
     () => typeof navigator !== 'undefined' && !navigator.onLine
   );
@@ -83,7 +80,6 @@ export function App() {
     setAuthToken('');
     setSession(null);
     setCache(null);
-    setSentMessages([]);
     setMenuOpen(false);
     setActiveTab('home');
   }
@@ -143,21 +139,24 @@ export function App() {
     clearAccount();
   }
 
-  function handleSendMessage(subjectIndex: number, text: string) {
-    const next: SentMessage[] = [
-      ...sentMessages,
-      { id: `parent-${Date.now()}`, s: subjectIndex, m: text, d: 'Today' },
-    ];
-    setSentMessages(next);
-    storage.setSentMessages(next);
-  }
-
   function handleNavigate(tab: TabId) {
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   const noop = () => {};
+
+  /** Updates the screen at once; the server copy wins on the next reload. */
+  function markAlertsRead(id?: string) {
+    if (!cache) return;
+    const initialAlerts = cache.dataset.initialAlerts.map((a) =>
+      id === undefined || a.id === id ? { ...a, read: true } : a
+    );
+    const next = { ...cache, dataset: { ...cache.dataset, initialAlerts } };
+    setCache(next);
+    storage.setCache(next);
+    api.alertsRead(id).catch(() => undefined);
+  }
 
   function renderStudent() {
     if (!portalData || !cache) {
@@ -221,8 +220,8 @@ export function App() {
           <AlertsView
             lang={lang}
             alerts={alerts}
-            onMarkAllRead={noop}
-            onSelectAlert={noop}
+            onMarkAllRead={() => markAlertsRead()}
+            onSelectAlert={(alert) => markAlertsRead(alert.id)}
             onNavigate={handleNavigate}
           />
         )}
@@ -231,8 +230,6 @@ export function App() {
             lang={lang}
             portalData={portalData}
             alerts={alerts}
-            sentMessages={sentMessages}
-            onSendMessage={handleSendMessage}
             onNotify={showToast}
           />
         )}

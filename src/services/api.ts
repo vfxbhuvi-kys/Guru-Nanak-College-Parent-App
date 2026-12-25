@@ -25,6 +25,24 @@ export interface SubjectMarks {
   sem: number | null;
 }
 
+export interface FeedbackMessage {
+  id: number;
+  from: 'teacher' | 'student';
+  name: LocalizedText;
+  subject: string | null;
+  text: string;
+  at: string;
+}
+
+export interface InboxStudent {
+  id: number;
+  reg: string;
+  roll: number;
+  name: LocalizedText;
+  count: number;
+  awaitingReply: boolean;
+}
+
 export class ApiError extends Error {
   constructor(public status: number, public code: string) {
     super(code);
@@ -78,4 +96,13 @@ export const api = {
     post<{ subjects: SubjectMarks[] }>('studentMarks', { studentId }),
   saveMarks: (studentId: number, marks: Array<Omit<SubjectMarks, 'en' | 'ta'>>) =>
     post('saveMarks', { studentId, marks }),
+  /** Without an id, every alert is marked read. */
+  alertsRead: (id?: string) => post('alertsRead', { id }),
+  /** A student omits studentId: the server only ever gives them their own thread. */
+  feedbackList: (studentId?: number) =>
+    post<{ messages: FeedbackMessage[] }>('feedbackList', { studentId }),
+  feedbackSend: (input: { text: string; studentId?: number; subject?: string }) =>
+    post('feedbackSend', input),
+  feedbackInbox: (year: number, section: string) =>
+    post<{ students: InboxStudent[] }>('feedbackInbox', { year, section }),
 };

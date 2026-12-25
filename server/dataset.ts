@@ -19,6 +19,9 @@ const SAMPLE_EVENTS: CollegeEvent[] = COLLEGE_DATA.events.filter(
   (e) => !/Data Structures|Arrear/.test(e.en)
 );
 
+/** Which screen an alert opens. */
+const ALERT_TAB = { result: 'marks', absent: 'att', attendance_warn: 'att', arrear: 'backlogs' } as const;
+
 function grade(percent: number): string {
   if (percent >= 90) return 'O';
   if (percent >= 80) return 'A+';
@@ -54,6 +57,21 @@ export async function buildDataset(db: Db, userId: number, today: string): Promi
       [user.class_year, user.section]
     )
   ).rows[0];
+
+  const arrears = (
+    await db.query(
+      `SELECT *, to_char(next_exam, 'FMDD Mon YYYY') AS next_exam_label FROM arrears
+       WHERE student_id = $1 ORDER BY status, sem, code`,
+      [userId]
+    )
+  ).rows;
+  const alerts = (
+    await db.query(
+      `SELECT *, to_char(created_at AT TIME ZONE 'Asia/Kolkata', 'FMDD Mon') AS time_label FROM alerts
+       WHERE student_id = $1 ORDER BY created_at DESC, id DESC`,
+      [userId]
+    )
+  ).rows;
 
   const marked: Record<string, number[]> = {};
   const absentPeriods: Record<string, number[]> = {};
@@ -128,8 +146,26 @@ export async function buildDataset(db: Db, userId: number, today: string): Promi
           status: 'published',
         }]
       : [],
-    arrears: [],
-    initialAlerts: [],
+    arrears: arrears.map((a) => ({
+      id: String(a.id),
+      code: a.code,
+      sem: a.sem,
+      subject: { en: a.name_en, ta: a.name_ta },
+      attempt: a.attempt,
+      status: a.status,
+      nextExamDate: a.next_exam_label ?? undefined,
+      clearedTerm: a.cleared_term ?? undefined,
+      note: { en: a.note_en, ta: a.note_ta },
+    })),
+    initialAlerts: alerts.map((a) => ({
+      id: String(a.id),
+      kind: a.kind,
+      title: { en: a.title_en, ta: a.title_ta },
+      body: { en: a.body_en, ta: a.body_ta },
+      time: a.time_label,
+      read: a.is_read,
+      targetTab: ALERT_TAB[a.kind as keyof typeof ALERT_TAB],
+    })),
     classAvg: {
       in: averages.internal,
       mo: averages.model,

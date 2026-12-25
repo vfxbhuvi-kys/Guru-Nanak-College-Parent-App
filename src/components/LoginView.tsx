@@ -45,7 +45,7 @@ export function LoginView({ lang, onSignedIn }: LoginViewProps) {
     <div className={`login anim-stagger ${tamClass}`} style={{ padding: '28px 4px 20px', textAlign: 'center' }}>
       <div className="login-brand" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: 24 }}>
         <img
-          src="/icon.svg"
+          src="/logo-192.png"
           alt="Guru Nanak College logo"
           className="login-emblem"
           style={{ width: 88, height: 88, objectFit: 'contain', marginBottom: 14 }}

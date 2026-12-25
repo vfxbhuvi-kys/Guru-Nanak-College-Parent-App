@@ -1,5 +1,5 @@
-const CACHE_NAME = 'gnc-parent-v4';
-const CORE_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
+const CACHE_NAME = 'gnc-parent-v5';
+const CORE_ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/logo-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

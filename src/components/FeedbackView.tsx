@@ -1,15 +1,15 @@
 import { MessageSquareText } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { APP_TEXT } from '../data/appText';
 import { pickText, TRANSLATIONS } from '../data/translations';
-import type { Lang, ParentAlert, ParentPortalDataset, SentMessage } from '../types';
+import { api, type FeedbackMessage } from '../services/api';
+import type { Lang, ParentAlert, ParentPortalDataset } from '../types';
+import { MessageList } from './MessageList';
 
 interface FeedbackViewProps {
   lang: Lang;
   portalData: ParentPortalDataset;
   alerts: ParentAlert[];
-  sentMessages: SentMessage[];
-  onSendMessage: (subjectIndex: number, text: string) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -17,8 +17,6 @@ export function FeedbackView({
   lang,
   portalData,
   alerts,
-  sentMessages,
-  onSendMessage,
   onNotify,
 }: FeedbackViewProps) {
   const isTamil = lang === 'ta';
@@ -26,49 +24,49 @@ export function FeedbackView({
   const t = TRANSLATIONS[lang];
   const [subjectIndex, setSubjectIndex] = useState(0);
   const [messageDraft, setMessageDraft] = useState('');
+  const [messages, setMessages] = useState<FeedbackMessage[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const a = APP_TEXT[lang];
 
-  const messageThread = [
-    ...alerts
-      .filter((alert) => alert.kind === 'absent' || alert.kind === 'result')
-      .map((alert) => ({
-        id: alert.id,
-        from: 'alert' as const,
-        subjectIndex: 0,
-        date: alert.time,
-        title: pickText(alert.title, lang),
-        text: pickText(alert.body, lang),
-        queuedOffline: false,
-      })),
-    ...portalData.teacherFb.map((item, index) => ({
-      id: 'teacher-' + index,
-      from: 'teacher' as const,
-      subjectIndex: item.s,
-      date: item.d,
-      title: '',
-      text: pickText(item, lang),
-      queuedOffline: false,
-    })),
-    ...sentMessages.map((item) => ({
-      id: item.id,
-      from: 'parent' as const,
-      subjectIndex: item.s,
-      date: item.d === 'Today' ? t.today : item.d,
-      title: '',
-      text: item.m,
-      queuedOffline: Boolean(item.queuedOffline),
-    })),
-  ];
+  useEffect(() => {
+    let cancelled = false;
+    setFailed(false);
+    api
+      .feedbackList()
+      .then((res) => !cancelled && setMessages(res.messages))
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
 
-  function handleMessageSubmit(event: FormEvent<HTMLFormElement>) {
+  const collegeAlerts = alerts.filter((alert) => alert.kind === 'absent' || alert.kind === 'result');
+  const total = collegeAlerts.length + (messages?.length ?? 0);
+  const subjectName = (code: string) => {
+    const subject = portalData.subjects.find((s) => s.code === code);
+    return subject ? pickText(subject, lang) : code;
+  };
+
+  async function handleMessageSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleaned = messageDraft.trim();
     if (!cleaned) {
       onNotify(t.emptyMsgToast);
       return;
     }
-    onSendMessage(subjectIndex, cleaned);
-    setMessageDraft('');
-    onNotify(APP_TEXT[lang].saved);
+    setSending(true);
+    try {
+      await api.feedbackSend({ text: cleaned, subject: portalData.subjects[subjectIndex]?.code });
+      setMessageDraft('');
+      onNotify(a.sent);
+      setAttempt((n) => n + 1);
+    } catch {
+      onNotify(a.noConnection);
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
@@ -86,45 +84,38 @@ export function FeedbackView({
       <section className="feedback-messages">
         <div className="feedback-history-heading">
           <h2 className={tamClass}>{isTamil ? 'செய்திகள் & கல்லூரி அறிவிப்புகள்' : 'Messages & College Alerts'}</h2>
-          <span className="feedback-count">{messageThread.length}</span>
+          <span className="feedback-count">{total}</span>
         </div>
         <div className="card message-history-card">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {messageThread.length ? messageThread.map((msg) => (
-              <article
-                key={msg.id}
-                className={`msg-bubble ${msg.from === 'parent' ? 'from-parent' : msg.from === 'alert' ? 'from-alert' : ''} ${tamClass}`}
-              >
+            {collegeAlerts.map((alert) => (
+              <article key={alert.id} className={`msg-bubble from-alert ${tamClass}`}>
                 <div className="muted" style={{ fontSize: 12, fontWeight: 700 }}>
-                  {msg.from === 'alert'
-                    ? (isTamil ? 'கல்லூரி அறிவிப்பு' : 'College Alert')
-                    : msg.from === 'teacher'
-                      ? `${t.fromT} · ${pickText(portalData.subjects[msg.subjectIndex] ?? portalData.subjects[0], lang)}`
-                      : `${t.you} · ${pickText(portalData.subjects[msg.subjectIndex] ?? portalData.subjects[0], lang)}`}
-                  {' · '}{msg.date}
+                  {isTamil ? 'கல்லூரி அறிவிப்பு' : 'College Alert'} · {alert.time}
                 </div>
-                {msg.title && <div style={{ fontWeight: 800, fontSize: 14, marginTop: 2 }}>{msg.title}</div>}
-                <div>{msg.text}</div>
-                {msg.queuedOffline && (
-                  <div className="mid" style={{ fontSize: 11, fontWeight: 700, marginTop: 4 }}>
-                    ⏳ {t.queuedOffline}
-                  </div>
-                )}
+                <div style={{ fontWeight: 800, fontSize: 14, marginTop: 2 }}>{pickText(alert.title, lang)}</div>
+                <div>{pickText(alert.body, lang)}</div>
               </article>
-            )) : (
-              <div className={`empty ${tamClass}`}>{t.noMsgs}</div>
+            ))}
+            {failed ? (
+              <div className={`note-box bad ${tamClass}`}>
+                {a.noConnection}{' '}
+                <button type="button" className="note-box-btn" onClick={() => setAttempt((n) => n + 1)}>
+                  {a.retry}
+                </button>
+              </div>
+            ) : !messages ? (
+              <div className={`empty ${tamClass}`}>{a.loading}</div>
+            ) : (
+              <MessageList lang={lang} messages={messages} viewer="student" subjectName={subjectName} />
             )}
+            {messages && !total && <div className={`empty ${tamClass}`}>{t.noMsgs}</div>}
           </div>
         </div>
       </section>
 
       <section className="card message-compose-card">
         <h2 className={tamClass}>✏️ {t.write}</h2>
-        <div className={`note-box warn ${tamClass}`}>
-          {isTamil
-            ? 'செய்திகள் இந்தக் கைப்பேசியில் மட்டுமே சேமிக்கப்படும். ஆசிரியருக்கு இன்னும் அனுப்பப்படாது.'
-            : 'Messages are only saved on this phone. They do not reach the teacher yet.'}
-        </div>
         <form onSubmit={handleMessageSubmit}>
           <label htmlFor="feedback-message-subject" className={`field-label ${tamClass}`}>{t.subj}</label>
           <select
@@ -140,12 +131,15 @@ export function FeedbackView({
           <textarea
             id="feedback-message-draft"
             rows={4}
+            maxLength={1000}
             value={messageDraft}
             onChange={(event) => setMessageDraft(event.target.value)}
             placeholder={t.placeholder}
           />
           <div style={{ marginTop: 12 }}>
-            <button type="submit" className={`btn ${tamClass}`}>{t.send}</button>
+            <button type="submit" className={`btn ${tamClass}`} disabled={sending}>
+              {sending ? a.sending : t.send}
+            </button>
           </div>
         </form>
       </section>

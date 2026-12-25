@@ -47,3 +47,45 @@ CREATE TABLE IF NOT EXISTS marks (
   sem          int CHECK (sem BETWEEN 0 AND 100),
   PRIMARY KEY (student_id, subject_code)
 );
+
+-- One thread per student, read by that student's login (parent) and by teachers.
+CREATE TABLE IF NOT EXISTS feedback (
+  id           serial PRIMARY KEY,
+  student_id   int NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  author_id    int NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  subject_code text REFERENCES subjects (code),
+  body         text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 1000),
+  created_at   timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS feedback_student ON feedback (student_id, id);
+
+CREATE TABLE IF NOT EXISTS arrears (
+  id           serial PRIMARY KEY,
+  student_id   int NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  code         text NOT NULL,
+  sem          int NOT NULL CHECK (sem BETWEEN 1 AND 6),
+  name_en      text NOT NULL,
+  name_ta      text NOT NULL,
+  attempt      int NOT NULL CHECK (attempt > 0),
+  status       text NOT NULL CHECK (status IN ('active', 'cleared')),
+  next_exam    date,
+  cleared_term text,
+  note_en      text NOT NULL,
+  note_ta      text NOT NULL,
+  UNIQUE (student_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS alerts (
+  id         serial PRIMARY KEY,
+  student_id int NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  kind       text NOT NULL CHECK (kind IN ('result', 'absent', 'attendance_warn', 'arrear')),
+  title_en   text NOT NULL,
+  title_ta   text NOT NULL,
+  body_en    text NOT NULL,
+  body_ta    text NOT NULL,
+  created_at timestamptz NOT NULL,
+  is_read    boolean NOT NULL DEFAULT false
+);
+
+CREATE INDEX IF NOT EXISTS alerts_student ON alerts (student_id, created_at);

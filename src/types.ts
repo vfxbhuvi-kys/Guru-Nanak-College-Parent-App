@@ -127,14 +127,6 @@ export interface TeacherFeedback {
   ta: string;
 }
 
-export interface SentMessage {
-  id: string;
-  s: number;
-  m: string;
-  d: string;
-  queuedOffline?: boolean;
-}
-
 export interface AttendancePolicyInfo {
   condonationDays: number;
   condonationNote: LocalizedText;

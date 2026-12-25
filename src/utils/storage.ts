@@ -1,11 +1,12 @@
 import type { AccountUser } from '../services/api';
-import type { Lang, OfflineSnapshot, ParentPortalDataset, SentMessage, ThemeMode } from '../types';
+import type { Lang, OfflineSnapshot, ParentPortalDataset, ThemeMode } from '../types';
 
 const KEYS = {
   lang: 'gnc_lang',
   theme: 'gnc_theme',
   session: 'gnc_session',
   cache: 'gnc_student_cache',
+  /** Written by older versions; still cleared on sign-out. */
   sent: 'gnc_sent_msgs',
 } as const;
 
@@ -65,9 +66,6 @@ export const storage = {
 
   getCache: (): StudentCache | null => safeGet<StudentCache | null>(KEYS.cache, null),
   setCache: (cache: StudentCache) => safeSet(KEYS.cache, cache),
-
-  getSentMessages: (): SentMessage[] => safeGet<SentMessage[]>(KEYS.sent, []),
-  setSentMessages: (msgs: SentMessage[]) => safeSet(KEYS.sent, msgs),
 
   /** On sign-out, so the next person on a shared phone sees nothing of this account. */
   clearAccount: () => {

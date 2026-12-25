@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { APP_TEXT } from '../../data/appText';
 import type { Lang } from '../../types';
 import { AttendanceSheet } from './AttendanceSheet';
+import { FeedbackSheet } from './FeedbackSheet';
 import { MarksSheet } from './MarksSheet';
 
 interface TeacherHomeProps {
@@ -17,7 +18,7 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
   const tamClass = lang === 'ta' ? 'tam' : '';
   const [year, setYear] = useState<number | null>(null);
   const [section, setSection] = useState<string | null>(null);
-  const [tab, setTab] = useState<'attendance' | 'marks'>('attendance');
+  const [tab, setTab] = useState<'attendance' | 'marks' | 'feedback'>('attendance');
   /** Set by the open sheet while it has unsaved edits. */
   const dirty = useRef(false);
 
@@ -79,7 +80,7 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
       ) : (
         <>
           <div className="tabs" role="tablist">
-            {(['attendance', 'marks'] as const).map((key) => (
+            {(['attendance', 'marks', 'feedback'] as const).map((key) => (
               <button
                 key={key}
                 type="button"
@@ -94,8 +95,10 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
           </div>
           {tab === 'attendance' ? (
             <AttendanceSheet lang={lang} year={year} section={section} dirty={dirty} onNotify={onNotify} />
-          ) : (
+          ) : tab === 'marks' ? (
             <MarksSheet lang={lang} year={year} section={section} dirty={dirty} onNotify={onNotify} />
+          ) : (
+            <FeedbackSheet lang={lang} year={year} section={section} dirty={dirty} onNotify={onNotify} />
           )}
         </>
       )}

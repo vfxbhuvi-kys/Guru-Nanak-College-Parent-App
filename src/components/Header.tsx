@@ -44,7 +44,7 @@ export function Header({
               <Menu size={18} aria-hidden="true" />
             </button>
           )}
-          <img className="logo" src="/icon.svg" alt="Guru Nanak College emblem" />
+          <img className="logo" src="/logo-192.png" alt="Guru Nanak College emblem" />
           <div className={`clg ${tamClass}`}>
             {pickText(collegeName, lang)}
             <small>{t.collegeTag}</small>
