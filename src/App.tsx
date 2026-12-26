@@ -155,7 +155,8 @@ export function App() {
     const next = { ...cache, dataset: { ...cache.dataset, initialAlerts } };
     setCache(next);
     storage.setCache(next);
-    api.alertsRead(id).catch(() => undefined);
+    // The low-attendance warning is not stored; it stays until attendance recovers.
+    if (id !== 'low-attendance') api.alertsRead(id).catch(() => undefined);
   }
 
   function renderStudent() {

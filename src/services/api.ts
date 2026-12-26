@@ -1,4 +1,4 @@
-import type { LocalizedText, ParentPortalDataset } from '../types';
+import type { EventType, LocalizedText, ParentPortalDataset } from '../types';
 
 export interface AccountUser {
   username: string;
@@ -13,6 +13,36 @@ export interface ClassStudent {
   name: LocalizedText;
   /** period -> present, only for recorded periods */
   periods: Record<string, boolean>;
+  /** Attendance over every recorded period; null when none is recorded. */
+  overallPct: number | null;
+}
+
+export type ClassMarkRow = Omit<ClassStudent, 'periods' | 'overallPct'> &
+  Pick<SubjectMarks, 'in' | 'mo' | 'un' | 'sem'>;
+
+export type ReportRow = Omit<ClassStudent, 'periods' | 'overallPct'> & {
+  present: number;
+  total: number;
+  pct: number | null;
+};
+
+export interface Exam {
+  id: number;
+  date: string;
+  session: 'FN' | 'AN';
+  hall: string;
+  code: string;
+  en: string;
+  ta: string;
+}
+
+export interface Notice {
+  id: number;
+  kind: EventType;
+  date: string;
+  title: string;
+  time: string;
+  venue: string;
 }
 
 export interface SubjectMarks {
@@ -83,7 +113,7 @@ export const api = {
     post<{ token: string; user: AccountUser }>('login', { username, password }),
   logout: () => post('logout'),
   portal: () => post<ParentPortalDataset>('portal'),
-  classList: (year: number, section: string, date: string) =>
+  classList: (year: number, section: string, date?: string) =>
     post<{ students: ClassStudent[] }>('classList', { year, section, date }),
   saveAttendance: (input: {
     year: number;
@@ -96,6 +126,24 @@ export const api = {
     post<{ subjects: SubjectMarks[] }>('studentMarks', { studentId }),
   saveMarks: (studentId: number, marks: Array<Omit<SubjectMarks, 'en' | 'ta'>>) =>
     post('saveMarks', { studentId, marks }),
+  classMarks: (year: number, section: string, code: string) =>
+    post<{ students: ClassMarkRow[] }>('classMarks', { year, section, code }),
+  saveClassMarks: (input: {
+    year: number;
+    section: string;
+    code: string;
+    entries: Array<{ studentId: number } & Pick<SubjectMarks, 'in' | 'mo' | 'un' | 'sem'>>;
+  }) => post('saveClassMarks', input),
+  report: (year: number, section: string, from: string, to: string) =>
+    post<{ students: ReportRow[] }>('report', { year, section, from, to }),
+  examList: (year: number) =>
+    post<{ exams: Exam[]; subjects: Array<{ code: string; en: string; ta: string }> }>('examList', { year }),
+  examAdd: (input: { year: number; subject: string; date: string; session: string; hall: string }) =>
+    post('examAdd', input),
+  examDelete: (id: number) => post('examDelete', { id }),
+  noticeList: () => post<{ notices: Notice[] }>('noticeList'),
+  noticeAdd: (input: Omit<Notice, 'id'>) => post('noticeAdd', input),
+  noticeDelete: (id: number) => post('noticeDelete', { id }),
   /** Without an id, every alert is marked read. */
   alertsRead: (id?: string) => post('alertsRead', { id }),
   /** A student omits studentId: the server only ever gives them their own thread. */

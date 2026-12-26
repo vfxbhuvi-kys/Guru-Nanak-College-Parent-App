@@ -1,5 +1,7 @@
 import { COLLEGE_DATA } from '../src/data/collegeData.js';
-import type { CollegeEvent, MarkCategory, ParentPortalDataset, SubjectRecord } from '../src/types.js';
+import type {
+  LocalizedText, MarkCategory, ParentAlert, ParentPortalDataset, SubjectRecord,
+} from '../src/types.js';
 import type { Db } from './db.js';
 
 export const CATEGORIES: Array<{ key: MarkCategory; column: string; max: number }> = [
@@ -15,9 +17,45 @@ const YEAR_LABEL = [
   { en: '3rd Year', ta: '3ஆம் ஆண்டு' },
 ];
 
-const SAMPLE_EVENTS: CollegeEvent[] = COLLEGE_DATA.events.filter(
-  (e) => !/Data Structures|Arrear/.test(e.en)
-);
+const formatDay = (day: string, locale: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`));
+
+/** "Jan 8", the form the exam and event lists show. */
+const shortDay = (day: string) => formatDay(day, 'en-US', { month: 'short', day: 'numeric' });
+
+const longDay = (day: string): LocalizedText => {
+  const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
+  return { en: formatDay(day, 'en-IN', options), ta: formatDay(day, 'ta-IN', options) };
+};
+
+const same = (value: string): LocalizedText => ({ en: value, ta: value });
+
+const SESSIONS = {
+  FN: { en: 'FN · 10:00 AM – 1:00 PM', ta: 'காலை · 10:00 – 1:00' },
+  AN: { en: 'AN · 2:00 PM – 5:00 PM', ta: 'மதியம் · 2:00 – 5:00' },
+};
+
+/** A standing warning, worked out from attendance, so it goes away once attendance recovers. */
+function lowAttendanceAlert(subjects: SubjectRecord[]): ParentAlert[] {
+  const pct = ([present, total]: number[]) => Math.round((present / total) * 100);
+  const sum = subjects.reduce((acc, s) => [acc[0] + s.att[0], acc[1] + s.att[1]], [0, 0]);
+  const low = subjects.filter((s) => s.att[1] > 0 && pct(s.att) < 75);
+  const overallLow = sum[1] > 0 && pct(sum) < 75;
+  if (!overallLow && low.length === 0) return [];
+  const list = (lang: 'en' | 'ta') => low.map((s) => `${s[lang]} (${pct(s.att)}%)`).join(', ');
+  return [{
+    id: 'low-attendance',
+    kind: 'attendance_warn',
+    title: { en: 'Attendance is below 75%', ta: 'வருகை 75% க்குக் கீழே உள்ளது' },
+    body: {
+      en: `Overall ${pct(sum)}%.${low.length ? ` Below 75% in ${list('en')}.` : ''}`,
+      ta: `மொத்தம் ${pct(sum)}%.${low.length ? ` 75% க்குக் கீழே: ${list('ta')}.` : ''}`,
+    },
+    time: '',
+    read: false,
+    targetTab: 'att',
+  }];
+}
 
 /** Which screen an alert opens. */
 const ALERT_TAB = { result: 'marks', absent: 'att', attendance_warn: 'att', arrear: 'backlogs' } as const;
@@ -72,6 +110,25 @@ export async function buildDataset(db: Db, userId: number, today: string): Promi
       [userId]
     )
   ).rows;
+
+  const exams = (
+    await db.query(
+      `SELECT e.id, e.session, e.hall, e.subject_code, to_char(e.exam_date, 'YYYY-MM-DD') AS day, s.en, s.ta
+       FROM exams e JOIN subjects s ON s.code = e.subject_code
+       WHERE e.class_year = $1 AND e.exam_date >= $2 ORDER BY e.exam_date, e.session DESC`,
+      [user.class_year, today]
+    )
+  ).rows;
+  // Past holidays stay, for the calendar.
+  const notices = (
+    await db.query(
+      `SELECT kind, to_char(day, 'YYYY-MM-DD') AS day, title, time_text, venue FROM notices
+       WHERE day >= $1 OR kind = 'holiday' ORDER BY notices.day, id`,
+      [today]
+    )
+  ).rows;
+  const upcoming = notices.filter((n) => n.day >= today);
+  const ptm = upcoming.find((n) => n.kind === 'ptm');
 
   const marked: Record<string, number[]> = {};
   const absentPeriods: Record<string, number[]> = {};
@@ -157,7 +214,7 @@ export async function buildDataset(db: Db, userId: number, today: string): Promi
       clearedTerm: a.cleared_term ?? undefined,
       note: { en: a.note_en, ta: a.note_ta },
     })),
-    initialAlerts: alerts.map((a) => ({
+    initialAlerts: [...lowAttendanceAlert(subjects), ...alerts.map((a) => ({
       id: String(a.id),
       kind: a.kind,
       title: { en: a.title_en, ta: a.title_ta },
@@ -165,7 +222,7 @@ export async function buildDataset(db: Db, userId: number, today: string): Promi
       time: a.time_label,
       read: a.is_read,
       targetTab: ALERT_TAB[a.kind as keyof typeof ALERT_TAB],
-    })),
+    }))],
     classAvg: {
       in: averages.internal,
       mo: averages.model,
@@ -178,11 +235,31 @@ export async function buildDataset(db: Db, userId: number, today: string): Promi
       withheld: false,
     },
     absent,
-    holidays: COLLEGE_DATA.holidays,
+    holidays: {
+      ...COLLEGE_DATA.holidays,
+      ...Object.fromEntries(notices.filter((n) => n.kind === 'holiday').map((n) => [n.day, same(n.title)])),
+    },
     today,
-    events: SAMPLE_EVENTS,
-    ptmInfo: COLLEGE_DATA.ptmInfo,
-    examTimetable: [],
+    events: upcoming.map((n) => {
+      const detail = [n.time_text, n.venue].filter(Boolean).join(' · ');
+      return { d: shortDay(n.day), ...same(n.title), type: n.kind, ...(detail && { detail }) };
+    }),
+    ptmInfo: ptm
+      ? {
+          date: longDay(ptm.day),
+          time: same(ptm.time_text || '-'),
+          teacher: same(ptm.title),
+          venue: same(ptm.venue || '-'),
+        }
+      : null,
+    examTimetable: exams.map((e) => ({
+      id: String(e.id),
+      d: shortDay(e.day),
+      session: SESSIONS[e.session as keyof typeof SESSIONS],
+      code: e.subject_code,
+      subject: { en: e.en, ta: e.ta },
+      hall: same(e.hall),
+    })),
     contacts: COLLEGE_DATA.contacts,
     teacherFb: [],
   };

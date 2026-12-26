@@ -1,7 +1,7 @@
 import { useEffect, useState, type MutableRefObject } from 'react';
 import { APP_TEXT } from '../../data/appText';
 import { COLLEGE_DATA } from '../../data/collegeData';
-import { api, type ClassStudent } from '../../services/api';
+import { api, ApiError, type ClassStudent } from '../../services/api';
 import type { Lang } from '../../types';
 import { collegeToday } from '../../utils/date';
 
@@ -34,13 +34,15 @@ export function AttendanceSheet({ lang, year, section, dirty, onNotify }: SheetP
   const [students, setStudents] = useState<ClassStudent[] | null>(null);
   const [choices, setChoices] = useState<Record<number, Choice>>({});
   const [failed, setFailed] = useState(false);
+  /** A holiday posted by a teacher, which only the server knows about. */
+  const [noticeHoliday, setNoticeHoliday] = useState('');
   const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   const periods = period === 0 ? PERIODS : [period];
   const isHoliday =
     !!date && (new Date(`${date}T00:00:00Z`).getUTCDay() === 0 || !!COLLEGE_DATA.holidays[date]);
-  const blocked = !date ? t.notRecorded : date > today ? t.futureDate : isHoliday ? t.holiday : '';
+  const blocked = !date ? t.notRecorded : date > today ? t.futureDate : isHoliday || noticeHoliday === date ? t.holiday : '';
 
   useEffect(() => {
     setStudents(null);
@@ -50,7 +52,11 @@ export function AttendanceSheet({ lang, year, section, dirty, onNotify }: SheetP
     api
       .classList(year, section, date)
       .then((res) => !cancelled && setStudents(res.students))
-      .catch(() => !cancelled && setFailed(true));
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.code === 'holiday') setNoticeHoliday(date);
+        else setFailed(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -145,6 +151,9 @@ export function AttendanceSheet({ lang, year, section, dirty, onNotify }: SheetP
                   <div className="muted" style={{ fontSize: 12 }}>
                     {s.reg}
                     {choices[s.id] === null && ` · ${t.mixed}`}
+                    {s.overallPct !== null && s.overallPct < 75 && (
+                      <strong className="low"> · {s.overallPct}% {t.below75}</strong>
+                    )}
                   </div>
                 </div>
                 <div className="pa-toggle" role="group" aria-label={s.name[lang]}>

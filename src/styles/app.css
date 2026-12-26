@@ -2837,3 +2837,38 @@ textarea {
 .marks-edit-field input[aria-invalid='true'] { border-color: var(--bad); outline: 1px solid var(--bad); }
 .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
 .check-row input { width: auto; margin: 0; }
+
+/* Whole-class marks, report, exams and notices */
+.class-mark-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 8px 0 10px;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.class-mark-row:last-child { border-bottom: none; }
+.class-mark-row legend { float: left; grid-column: 1 / -1; padding: 0; font-weight: 800; font-size: 14px; }
+.class-mark-row label { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.class-mark-row label span { font-size: 10px; color: var(--muted); }
+.class-mark-row input { width: 100%; min-width: 0; box-sizing: border-box; padding: 8px; }
+.class-mark-row input[aria-invalid='true'] { border-color: var(--bad); outline: 1px solid var(--bad); }
+.report-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.report-table th, .report-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.report-table small { display: block; font-size: 11px; }
+.entry-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.entry-row .muted { font-size: 12px; margin-top: 2px; }
+.low-warning { width: 100%; text-align: left; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.print-only { display: none; }
+
+@media print {
+  :root { --bg: #fff; --card: #fff; --text: #000; --muted: #444; --line: #bbb; }
+  .app-header, .subpage-bar, .tabs, .no-print { display: none !important; }
+  .print-only { display: block; font-weight: 700; }
+  .app, main { max-width: none; box-shadow: none; }
+  .card { border: none; box-shadow: none; padding: 0; }
+  .anim-stagger > * { animation: none !important; opacity: 1 !important; }
+  tr { break-inside: avoid; }
+}

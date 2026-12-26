@@ -17,7 +17,7 @@ export type TabId =
 
 export type MarkCategory = 'in' | 'mo' | 'un' | 'sem';
 
-export type EventType = 'exam' | 'sports' | 'holiday' | 'cult';
+export type EventType = 'exam' | 'sports' | 'holiday' | 'cult' | 'ptm';
 
 export type AlertKind = 'result' | 'absent' | 'attendance_warn' | 'arrear';
 
@@ -93,6 +93,7 @@ export interface CollegeEvent {
   en: string;
   ta: string;
   type: EventType;
+  detail?: string;
 }
 
 export interface PtmSchedule {
@@ -115,9 +116,9 @@ export interface ExamScheduleItem {
   session: LocalizedText;
   code: string;
   subject: LocalizedText;
-  kind: 'semester' | 'arrear';
+  kind?: 'semester' | 'arrear';
   hall: LocalizedText;
-  seat: string;
+  seat?: string;
 }
 
 export interface TeacherFeedback {
@@ -154,7 +155,7 @@ export interface ParentPortalDataset {
   holidays: Record<string, LocalizedText>;
   today: string;
   events: CollegeEvent[];
-  ptmInfo: PtmSchedule;
+  ptmInfo: PtmSchedule | null;
   examTimetable: ExamScheduleItem[];
   contacts: StaffContact[];
   teacherFb: TeacherFeedback[];

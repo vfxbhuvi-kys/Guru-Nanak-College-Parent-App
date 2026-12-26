@@ -7,7 +7,11 @@ Bilingual (English & Tamil) Parent Portal & Teacher web app / PWA for Guru Nanak
 - **Sign-in** with username and password. Students use their register number.
 - **Teacher:** BCA 1st / 2nd / 3rd year → section A / B / C → attendance (whole day or one period) and marks.
 - **Feedback:** a parent (using the student login) and teachers share one message thread per student.
-- **Student:** own attendance, marks, CGPA and calendar. PTM, events and contacts are still sample content.
+- **Report:** attendance by date range, with students below 75%, as an Excel (CSV) file or PDF.
+- **Exam timetable and college notices:** teachers post exams, holidays, PTM and events.
+- **Student:** own attendance, marks, CGPA, calendar and a warning below 75%. Contacts are still sample content.
+
+After a change to `db/schema.sql`, run it on the database before deploying (it only adds what is missing).
 - **Side menu:** English / Tamil and sign out.
 
 ## Database (Neon)

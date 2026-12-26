@@ -3,10 +3,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { APP_TEXT } from '../../data/appText';
 import { TRANSLATIONS } from '../../data/translations';
 import { api, type ClassStudent } from '../../services/api';
-import { collegeToday } from '../../utils/date';
+import { ClassMarks } from './ClassMarks';
 import type { SheetProps } from './AttendanceSheet';
 
-const FIELDS = [
+export const FIELDS = [
   { key: 'in', label: 'internal', max: 50 },
   { key: 'mo', label: 'model', max: 100 },
   { key: 'un', label: 'unit', max: 50 },
@@ -15,21 +15,10 @@ const FIELDS = [
 
 type Draft = { code: string; en: string; ta: string; in: string; mo: string; un: string; sem: string };
 
-const valid = (value: string, max: number) =>
+export const valid = (value: string, max: number) =>
   value === '' || (/^\d+$/.test(value) && Number(value) <= max);
 
-/** The class list is the same on any working day; use the latest one. */
-function lastWorkingDay(): string {
-  const date = new Date(`${collegeToday()}T00:00:00Z`);
-  for (let i = 0; i < 14; i++) {
-    const key = date.toISOString().slice(0, 10);
-    if (date.getUTCDay() !== 0 && key.slice(5) !== '12-25') return key;
-    date.setUTCDate(date.getUTCDate() - 1);
-  }
-  return collegeToday();
-}
-
-export function MarksSheet({ lang, year, section, dirty, onNotify }: SheetProps) {
+function StudentMarks({ lang, year, section, dirty, onNotify }: SheetProps) {
   const t = APP_TEXT[lang];
   const labels = TRANSLATIONS[lang];
   const [students, setStudents] = useState<ClassStudent[] | null>(null);
@@ -43,7 +32,7 @@ export function MarksSheet({ lang, year, section, dirty, onNotify }: SheetProps)
     let cancelled = false;
     setFailed(false);
     api
-      .classList(year, section, lastWorkingDay())
+      .classList(year, section)
       .then((res) => !cancelled && setStudents(res.students))
       .catch(() => !cancelled && setFailed(true));
     return () => {
@@ -179,5 +168,34 @@ export function MarksSheet({ lang, year, section, dirty, onNotify }: SheetProps)
         </>
       )}
     </form>
+  );
+}
+
+export function MarksSheet(props: SheetProps) {
+  const t = APP_TEXT[props.lang];
+  const [mode, setMode] = useState<'bySubject' | 'byStudent'>('bySubject');
+
+  return (
+    <>
+      <div className="tabs" role="tablist">
+        {(['bySubject', 'byStudent'] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={mode === key}
+            className={mode === key ? 'on' : ''}
+            onClick={() => {
+              if (props.dirty.current && !window.confirm(t.discard)) return;
+              props.dirty.current = false;
+              setMode(key);
+            }}
+          >
+            {t[key]}
+          </button>
+        ))}
+      </div>
+      {mode === 'bySubject' ? <ClassMarks {...props} /> : <StudentMarks {...props} />}
+    </>
   );
 }

@@ -19,6 +19,7 @@ export function EventsView({ lang, portalData }: EventsViewProps) {
     sports: t.sports,
     holiday: t.holidayT,
     cult: t.cult,
+    ptm: 'PTM',
   };
 
   const filters: Array<[FilterOption, string]> = [
@@ -50,7 +51,6 @@ export function EventsView({ lang, portalData }: EventsViewProps) {
         )}
         {portalData.examTimetable.map((ex) => {
           const [monthStr, dayStr] = ex.d.split(' ');
-          const isArrear = ex.kind === 'arrear';
           return (
             <div key={ex.id} className="ev exam-row">
               <div className="date">
@@ -62,15 +62,12 @@ export function EventsView({ lang, portalData }: EventsViewProps) {
                   <span style={{ fontWeight: 800 }}>
                     {ex.code} · {pickText(ex.subject, lang)}
                   </span>
-                  <span className={`pill ${isArrear ? 'low' : 'good'}`}>
-                    {isArrear ? t.arrearExamTag : t.semExamTag}
-                  </span>
                 </div>
                 <div className="muted" style={{ fontSize: 12 }}>
                   {pickText(ex.session, lang)}
                 </div>
                 <div className="muted" style={{ fontSize: 12 }}>
-                  {pickText(ex.hall, lang)} · {t.seatLabel} <b>{ex.seat}</b>
+                  {pickText(ex.hall, lang)}
                 </div>
               </div>
             </div>
@@ -113,6 +110,7 @@ export function EventsView({ lang, portalData }: EventsViewProps) {
                 </div>
                 <div className={`t ${tamClass}`}>
                   <div style={{ fontWeight: 700 }}>{pickText(ev, lang)}</div>
+                  {ev.detail && <div className="muted" style={{ fontSize: 12 }}>{ev.detail}</div>}
                 </div>
                 <span className={`cat ${ev.type} ${tamClass}`}>
                   {typeLabel[ev.type]}

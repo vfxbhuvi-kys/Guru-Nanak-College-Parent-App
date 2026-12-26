@@ -17,7 +17,7 @@ let teacher = '';
 let student = '';
 
 before(async () => {
-  await db.query('DROP TABLE IF EXISTS alerts, arrears, feedback, marks, attendance, subjects, sessions, users CASCADE');
+  await db.query('DROP TABLE IF EXISTS notices, exams, alerts, arrears, feedback, marks, attendance, subjects, sessions, users CASCADE');
   await db.query(readFileSync('db/schema.sql', 'utf8'));
   for (const sql of seedStatements(hashPassword('teach-pass'), hashPassword('stud-pass'))) await db.query(sql);
   teacher = (await login('teacher', 'teach-pass')).body.token;
@@ -241,4 +241,134 @@ test('a student gets their own arrears and alerts, and can mark alerts read', as
   await call('alertsRead', {}, token);
   assert.deepEqual(await read(), [true, true]);
   assert.equal((await call('alertsRead', {}, teacher)).status, 403);
+});
+
+const students = async (year: number, section: string) =>
+  (await call('classList', { year, section }, teacher)).body.students;
+
+test('the new teacher actions are refused for students', async () => {
+  for (const action of [
+    'classMarks', 'saveClassMarks', 'report', 'examList', 'examAdd', 'examDelete',
+    'noticeList', 'noticeAdd', 'noticeDelete',
+  ]) {
+    assert.equal((await call(action, {}, student)).status, 403, action);
+  }
+});
+
+test('a teacher enters one subject for a whole class', async () => {
+  const [a, b, c] = await students(3, 'A');
+  const cls = { year: 3, section: 'A', code: 'BCA301' };
+  const save = (entries: unknown[], extra = {}) =>
+    call('saveClassMarks', { ...cls, entries, ...extra }, teacher);
+  const row = (studentId: number, inn: number | null) => ({ studentId, in: inn, mo: 70, un: null, sem: null });
+
+  assert.equal((await save([row(a.id, 40), row(b.id, 30)])).status, 200);
+  let list = (await call('classMarks', cls, teacher)).body.students;
+  assert.equal(list.length, 6);
+  assert.deepEqual(list.slice(0, 3).map((s: any) => s.in), [40, 30, null]);
+
+  // Only the students sent are touched.
+  assert.equal((await save([row(c.id, 20)])).status, 200);
+  list = (await call('classMarks', cls, teacher)).body.students;
+  assert.deepEqual(list.slice(0, 3).map((s: any) => s.in), [40, 30, 20]);
+
+  const outsider = (await students(3, 'B'))[0];
+  for (const bad of [
+    save([row(a.id, 51)]),
+    save([row(a.id, 10), row(a.id, 11)]),
+    save([row(outsider.id, 10)]),
+    save([row(a.id, 10)], { code: 'BCA101' }),
+    save([]),
+  ]) {
+    assert.equal((await bad).status, 400);
+  }
+  list = (await call('classMarks', cls, teacher)).body.students;
+  assert.equal(list[0].in, 40);
+});
+
+test('report and warnings follow recorded attendance', async () => {
+  const [low, fine] = await students(3, 'C');
+  const mark = (date: string, lowPresent: boolean) =>
+    call('saveAttendance', {
+      year: 3, section: 'C', date, periods: [1, 2],
+      entries: [{ studentId: low.id, present: lowPresent }, { studentId: fine.id, present: true }],
+    }, teacher);
+  await mark('2026-12-22', false);
+  await mark('2026-12-23', true);
+
+  const report = (await call('report', { year: 3, section: 'C' }, teacher)).body.students;
+  const pick = (s: any) => [s.present, s.total, s.pct];
+  assert.deepEqual(pick(report[0]), [2, 4, 50]);
+  assert.deepEqual(pick(report[1]), [4, 4, 100]);
+  assert.deepEqual(pick(report[2]), [0, 0, null]);
+
+  const later = (await call('report', { year: 3, section: 'C', from: '2026-12-23', to: '2026-12-23' }, teacher)).body;
+  assert.deepEqual(pick(later.students[0]), [2, 2, 100]);
+  assert.equal((await call('report', { year: 3, section: 'C', from: '2026-12-24', to: '2026-12-01' }, teacher)).status, 400);
+
+  const listed = await students(3, 'C');
+  assert.deepEqual([listed[0].overallPct, listed[1].overallPct, listed[2].overallPct], [50, 100, null]);
+
+  const portal = async (reg: string) =>
+    (await call('portal', {}, (await login(reg, 'stud-pass')).body.token)).body;
+  const warning = (await portal(low.reg)).initialAlerts[0];
+  assert.equal(warning.id, 'low-attendance');
+  assert.match(warning.body.en, /50%/);
+  assert.deepEqual((await portal(fine.reg)).initialAlerts, []);
+});
+
+test('the exam timetable reaches students of that year only', async () => {
+  const exam = { year: 1, subject: 'BCA101', date: '2027-01-08', session: 'FN', hall: 'Hall 2' };
+  assert.equal((await call('examAdd', exam, teacher)).status, 200);
+  for (const bad of [
+    { date: '2026-12-01' }, { date: 'soon' }, { session: 'XX' }, { hall: '' }, { subject: 'BCA201' },
+  ]) {
+    assert.equal((await call('examAdd', { ...exam, date: '2027-01-09', ...bad }, teacher)).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await call('examAdd', { ...exam, subject: 'BCA102' }, teacher)).body.error, 'exam_clash');
+
+  const mine = (await call('portal', {}, student)).body.examTimetable;
+  assert.deepEqual(mine.map((e: any) => [e.d, e.code, e.hall.en, e.session.en.slice(0, 2)]), [['Jan 8', 'BCA101', 'Hall 2', 'FN']]);
+  const second = (await login('25BCA001', 'stud-pass')).body.token;
+  assert.deepEqual((await call('portal', {}, second)).body.examTimetable, []);
+
+  const [{ id }] = (await call('examList', { year: 1 }, teacher)).body.exams;
+  await call('examDelete', { id }, teacher);
+  assert.deepEqual((await call('portal', {}, student)).body.examTimetable, []);
+});
+
+test('notices replace the sample PTM, events and add holidays', async () => {
+  const before = (await call('portal', {}, student)).body;
+  assert.deepEqual([before.events, before.ptmInfo], [[], null]);
+
+  const add = (kind: string, date: string, title: string, extra = {}) =>
+    call('noticeAdd', { kind, date, title, time: '', venue: '', ...extra }, teacher);
+  assert.equal((await add('ptm', '2027-01-15', 'Meet your class teacher', { time: '2 PM', venue: 'Room 4' })).status, 200);
+  assert.equal((await add('holiday', '2026-12-28', 'Founder day')).status, 200);
+  assert.equal((await add('holiday', '2026-12-28', 'Again')).body.error, 'holiday_exists');
+  const [someone] = await students(3, 'C');
+  await call('saveAttendance', {
+    year: 3, section: 'C', date: '2026-12-24', periods: [1], entries: [{ studentId: someone.id, present: true }],
+  }, teacher);
+  assert.equal((await add('holiday', '2026-12-24', 'Too late')).body.error, 'attendance_exists');
+  for (const bad of [add('party', '2027-01-01', 'x'), add('cult', '2027-01-01', ' '), add('cult', '2026-12-01', 'Old')]) {
+    assert.equal((await bad).status, 400);
+  }
+
+  const mine = (await call('portal', {}, student)).body;
+  assert.deepEqual(mine.events.map((e: any) => [e.d, e.type, e.en]), [
+    ['Dec 28', 'holiday', 'Founder day'],
+    ['Jan 15', 'ptm', 'Meet your class teacher'],
+  ]);
+  assert.equal(mine.holidays['2026-12-28'].en, 'Founder day');
+  assert.equal(mine.ptmInfo.venue.en, 'Room 4');
+
+  const after = new Date('2026-12-29T06:00:00Z');
+  const fresh = (await handle(db, 'login', { username: 'teacher', password: 'teach-pass' }, '', after)).body.token;
+  const marked = await handle(db, 'classList', { year: 1, section: 'A', date: '2026-12-28' }, fresh, after);
+  assert.equal(marked.body.error, 'holiday');
+
+  const list = (await call('noticeList', {}, teacher)).body.notices;
+  await call('noticeDelete', { id: list[0].id }, teacher);
+  assert.equal((await call('portal', {}, student)).body.holidays['2026-12-28'], undefined);
 });

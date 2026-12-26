@@ -97,6 +97,16 @@ export function HomeView({
         </button>
       </div>
 
+      {alerts.some((a) => a.id === 'low-attendance') && (
+        <button
+          type="button"
+          className={`note-box bad low-warning ${tamClass}`}
+          onClick={() => onNavigate('att')}
+        >
+          {pickText(alerts.find((a) => a.id === 'low-attendance')!.body, lang)}
+        </button>
+      )}
+
       {/* Below: Touch & Click Icon Grid (No Bottom Navigation Bar) */}
       <div className="icon-grid-3">
         {gridItems.map((item) => (

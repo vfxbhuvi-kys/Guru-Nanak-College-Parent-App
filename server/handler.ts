@@ -1,5 +1,7 @@
 import { COLLEGE_DATA } from '../src/data/collegeData.js';
 import { newToken, tokenHash, verifyPassword } from './auth.js';
+import { BadRequest, check, parseClass, parseDate } from './check.js';
+import * as college from './college.js';
 import { buildDataset, CATEGORIES } from './dataset.js';
 import type { Db } from './db.js';
 
@@ -12,11 +14,6 @@ const SESSION_DAYS = 30;
 const MAX_FAILURES = 10;
 const LOCK_MINUTES = 15;
 const MAX_MESSAGE = 1000;
-
-class BadRequest extends Error {}
-function check(condition: unknown, message: string): asserts condition {
-  if (!condition) throw new BadRequest(message);
-}
 
 const fail = (status: number, error: string): Result => ({ status, body: { error } });
 const ok = (body: unknown = { ok: true }): Result => ({ status: 200, body });
@@ -62,25 +59,24 @@ async function login(db: Db, body: any, now: Date): Promise<Result> {
   return ok({ token, user: publicUser(user) });
 }
 
-function parseClass(body: any) {
-  const year = body?.year;
-  const section = body?.section;
-  check([1, 2, 3].includes(year) && ['A', 'B', 'C'].includes(section), 'bad_class');
-  return { year: year as number, section: section as string };
+async function isHoliday(db: Db, day: string) {
+  if (new Date(`${day}T00:00:00Z`).getUTCDay() === 0 || COLLEGE_DATA.holidays[day]) return true;
+  const found = await db.query(`SELECT 1 FROM notices WHERE day = $1 AND kind = 'holiday'`, [day]);
+  return found.rows.length > 0;
 }
 
-function parseDay(value: unknown, now: Date): string {
-  check(typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value), 'bad_date');
-  const date = new Date(`${value}T00:00:00Z`);
-  check(!Number.isNaN(date.getTime()) && date.toISOString().startsWith(value), 'bad_date');
-  check(value <= collegeDate(now), 'future_date');
-  check(date.getUTCDay() !== 0 && !COLLEGE_DATA.holidays[value], 'holiday');
-  return value;
+/** A day attendance can be recorded for. */
+async function parseDay(db: Db, value: unknown, now: Date): Promise<string> {
+  const day = parseDate(value);
+  check(day <= collegeDate(now), 'future_date');
+  check(!(await isHoliday(db, day)), 'holiday');
+  return day;
 }
 
 async function classList(db: Db, body: any, now: Date): Promise<Result> {
   const { year, section } = parseClass(body);
-  const day = parseDay(body?.date, now);
+  // Without a date this is just the list of names.
+  const day = body?.date ? await parseDay(db, body.date, now) : null;
   const students = (
     await db.query(
       `SELECT id, username, name_en, name_ta, roll_no FROM users
@@ -94,12 +90,20 @@ async function classList(db: Db, body: any, now: Date): Promise<Result> {
       students.map((s) => s.id),
     ])
   ).rows;
+  const overall = (
+    await db.query(
+      `SELECT student_id, round(100.0 * count(*) FILTER (WHERE present) / count(*))::int AS pct
+       FROM attendance WHERE student_id = ANY($1) GROUP BY student_id`,
+      [students.map((s) => s.id)]
+    )
+  ).rows;
   return ok({
     students: students.map((s) => ({
       id: s.id,
       reg: s.username,
       roll: s.roll_no,
       name: { en: s.name_en, ta: s.name_ta },
+      overallPct: overall.find((o) => o.student_id === s.id)?.pct ?? null,
       periods: Object.fromEntries(rows.filter((r) => r.student_id === s.id).map((r) => [r.period, r.present])),
     })),
   });
@@ -107,7 +111,7 @@ async function classList(db: Db, body: any, now: Date): Promise<Result> {
 
 async function saveAttendance(db: Db, body: any, teacherId: number, now: Date): Promise<Result> {
   const { year, section } = parseClass(body);
-  const day = parseDay(body?.date, now);
+  const day = await parseDay(db, body?.date, now);
   const periods: unknown = body?.periods;
   check(
     Array.isArray(periods) && periods.length > 0 && new Set(periods).size === periods.length &&
@@ -317,6 +321,16 @@ export async function handle(
     if (action === 'saveAttendance') return await saveAttendance(db, body, user.id, now);
     if (action === 'studentMarks') return await studentMarks(db, body);
     if (action === 'saveMarks') return await saveMarks(db, body);
+    const today = collegeDate(now);
+    if (action === 'classMarks') return ok(await college.classMarks(db, body));
+    if (action === 'saveClassMarks') return ok(await college.saveClassMarks(db, body));
+    if (action === 'report') return ok(await college.report(db, body));
+    if (action === 'examList') return ok(await college.examList(db, body, today));
+    if (action === 'examAdd') return ok(await college.examAdd(db, body, today));
+    if (action === 'examDelete') return ok(await college.examDelete(db, body));
+    if (action === 'noticeList') return ok(await college.noticeList(db, today));
+    if (action === 'noticeAdd') return ok(await college.noticeAdd(db, body, user.id, today));
+    if (action === 'noticeDelete') return ok(await college.noticeDelete(db, body));
     return fail(404, 'unknown_action');
   } catch (error) {
     if (error instanceof BadRequest) return fail(400, error.message);

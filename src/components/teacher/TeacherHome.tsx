@@ -3,8 +3,11 @@ import { useRef, useState } from 'react';
 import { APP_TEXT } from '../../data/appText';
 import type { Lang } from '../../types';
 import { AttendanceSheet } from './AttendanceSheet';
+import { ExamsManager } from './ExamsManager';
 import { FeedbackSheet } from './FeedbackSheet';
+import { NoticesManager } from './NoticesManager';
 import { MarksSheet } from './MarksSheet';
+import { ReportSheet } from './ReportSheet';
 
 interface TeacherHomeProps {
   lang: Lang;
@@ -18,7 +21,8 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
   const tamClass = lang === 'ta' ? 'tam' : '';
   const [year, setYear] = useState<number | null>(null);
   const [section, setSection] = useState<string | null>(null);
-  const [tab, setTab] = useState<'attendance' | 'marks' | 'feedback'>('attendance');
+  const [tab, setTab] = useState<'attendance' | 'marks' | 'report' | 'feedback'>('attendance');
+  const [page, setPage] = useState<'classes' | 'exams' | 'notices'>('classes');
   /** Set by the open sheet while it has unsaved edits. */
   const dirty = useRef(false);
 
@@ -28,6 +32,24 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
     go();
   };
 
+  if (page !== 'classes') {
+    return (
+      <div className={tamClass}>
+        <div className="subpage-bar">
+          <button type="button" className="back-pill-btn" onClick={() => setPage('classes')}>
+            <ArrowLeft size={16} aria-hidden="true" />
+            {t.back}
+          </button>
+        </div>
+        {page === 'exams' ? (
+          <ExamsManager lang={lang} onNotify={onNotify} />
+        ) : (
+          <NoticesManager lang={lang} onNotify={onNotify} />
+        )}
+      </div>
+    );
+  }
+
   if (year === null) {
     return (
       <div className={`anim-stagger ${tamClass}`}>
@@ -35,6 +57,12 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
         {t.year.map((label, i) => (
           <button key={label} type="button" className="card pick-row" onClick={() => setYear(i + 1)}>
             {label}
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        ))}
+        {(['exams', 'notices'] as const).map((key) => (
+          <button key={key} type="button" className="card pick-row" onClick={() => setPage(key)}>
+            {key === 'exams' ? t.examsTitle : t.noticesTitle}
             <ChevronRight size={18} aria-hidden="true" />
           </button>
         ))}
@@ -80,7 +108,7 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
       ) : (
         <>
           <div className="tabs" role="tablist">
-            {(['attendance', 'marks', 'feedback'] as const).map((key) => (
+            {(['attendance', 'marks', 'report', 'feedback'] as const).map((key) => (
               <button
                 key={key}
                 type="button"
@@ -97,6 +125,8 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
             <AttendanceSheet lang={lang} year={year} section={section} dirty={dirty} onNotify={onNotify} />
           ) : tab === 'marks' ? (
             <MarksSheet lang={lang} year={year} section={section} dirty={dirty} onNotify={onNotify} />
+          ) : tab === 'report' ? (
+            <ReportSheet lang={lang} year={year} section={section} />
           ) : (
             <FeedbackSheet lang={lang} year={year} section={section} dirty={dirty} onNotify={onNotify} />
           )}

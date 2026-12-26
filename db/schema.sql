@@ -89,3 +89,25 @@ CREATE TABLE IF NOT EXISTS alerts (
 );
 
 CREATE INDEX IF NOT EXISTS alerts_student ON alerts (student_id, created_at);
+
+CREATE TABLE IF NOT EXISTS exams (
+  id           serial PRIMARY KEY,
+  class_year   int NOT NULL CHECK (class_year BETWEEN 1 AND 3),
+  subject_code text NOT NULL REFERENCES subjects (code),
+  exam_date    date NOT NULL,
+  session      text NOT NULL CHECK (session IN ('FN', 'AN')),
+  hall         text NOT NULL CHECK (char_length(hall) BETWEEN 1 AND 60),
+  UNIQUE (class_year, exam_date, session)
+);
+
+CREATE TABLE IF NOT EXISTS notices (
+  id         serial PRIMARY KEY,
+  kind       text NOT NULL CHECK (kind IN ('holiday', 'exam', 'ptm', 'sports', 'cult')),
+  day        date NOT NULL,
+  title      text NOT NULL CHECK (char_length(title) BETWEEN 1 AND 120),
+  time_text  text NOT NULL DEFAULT '',
+  venue      text NOT NULL DEFAULT '',
+  created_by int NOT NULL REFERENCES users (id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS notices_one_holiday ON notices (day) WHERE kind = 'holiday';
