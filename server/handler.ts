@@ -4,7 +4,6 @@ import { BadRequest, check, parseClass, parseDate } from './check.js';
 import * as college from './college.js';
 import { buildDataset, CATEGORIES } from './dataset.js';
 import type { Db } from './db.js';
-import { visitList, visitSubmit } from './visit.js';
 
 export interface Result {
   status: number;
@@ -289,7 +288,6 @@ export async function handle(
 ): Promise<Result> {
   try {
     if (action === 'login') return await login(db, body, now);
-    if (action === 'visitSubmit') return ok(await visitSubmit(db, body, now));
 
     const user = (
       await db.query(
@@ -304,11 +302,6 @@ export async function handle(
     if (action === 'logout') {
       await db.query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash(token)]);
       return ok();
-    }
-    // The vice principal has this one action and no other.
-    if (action === 'visitList' || user.role === 'vp') {
-      if (user.role !== 'vp' || action !== 'visitList') return fail(403, 'not_allowed');
-      return ok(await visitList(db, body));
     }
     if (action === 'portal') {
       if (user.role !== 'student') return fail(403, 'not_allowed');

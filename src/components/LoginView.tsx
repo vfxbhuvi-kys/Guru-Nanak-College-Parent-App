@@ -12,7 +12,7 @@ interface LoginViewProps {
 export function LoginView({ lang, onSignedIn }: LoginViewProps) {
   const t = APP_TEXT[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
-  const [role, setRole] = useState<'student' | 'teacher' | 'vp'>('student');
+  const [role, setRole] = useState<'student' | 'teacher'>('student');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -54,7 +54,7 @@ export function LoginView({ lang, onSignedIn }: LoginViewProps) {
       </div>
 
       <div className="role-switch login-role-switch" role="tablist">
-        {(['student', 'teacher', 'vp'] as const).map((r) => (
+        {(['student', 'teacher'] as const).map((r) => (
           <button
             key={r}
             type="button"

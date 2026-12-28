@@ -111,26 +111,3 @@ CREATE TABLE IF NOT EXISTS notices (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS notices_one_holiday ON notices (day) WHERE kind = 'holiday';
-
--- The vice principal reads visit feedback. These two checks are replaced so an existing database accepts the role.
-ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('teacher', 'student', 'vp'));
-ALTER TABLE users DROP CONSTRAINT IF EXISTS users_check;
-ALTER TABLE users ADD CONSTRAINT users_check
-  CHECK (role <> 'student' OR (class_year IS NOT NULL AND section IS NOT NULL AND roll_no IS NOT NULL));
-
--- Feedback from passed-out students about a visit. Sent without signing in.
-CREATE TABLE IF NOT EXISTS visit_feedback (
-  id          serial PRIMARY KEY,
-  name        text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
-  reg_no      text NOT NULL CHECK (char_length(reg_no) <= 20),
-  passed_year int NOT NULL,
-  department  text NOT NULL CHECK (char_length(department) BETWEEN 1 AND 60),
-  purpose     text NOT NULL CHECK (purpose IN ('marksheet', 'tc', 'degree', 'other')),
-  stops       jsonb NOT NULL,
-  result      text NOT NULL CHECK (result IN ('got', 'again', 'not')),
-  comment     text NOT NULL CHECK (char_length(comment) <= 1000),
-  created_at  timestamptz NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS visit_feedback_at ON visit_feedback (created_at);

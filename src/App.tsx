@@ -16,17 +16,12 @@ import { MessagesView } from './components/MessagesView';
 import { PtmView } from './components/PtmView';
 import { SideDrawer } from './components/SideDrawer';
 import { TeacherHome } from './components/teacher/TeacherHome';
-import { VicePrincipalHome } from './components/VicePrincipalHome';
-import { VisitFeedbackView } from './components/VisitFeedbackView';
 import { APP_TEXT } from './data/appText';
 import { COLLEGE_DATA } from './data/collegeData';
 import { TRANSLATIONS } from './data/translations';
 import { api, setAuthToken, setSignedOutHandler } from './services/api';
 import type { Lang, TabId, ThemeMode } from './types';
 import { buildSnapshot, storage, type Session, type StudentCache } from './utils/storage';
-
-/** The QR code opens this: a form for anyone, whether or not this phone is signed in. */
-const isVisitForm = new URLSearchParams(window.location.search).has('visit');
 
 export function App() {
   const [lang, setLang] = useState<Lang>(() => storage.getLang());
@@ -267,7 +262,7 @@ export function App() {
         theme={theme}
         onCycleTheme={handleCycleTheme}
         hasDynamicIsland={toastVisible}
-        onOpenMenu={session && !isVisitForm ? () => setMenuOpen(true) : undefined}
+        onOpenMenu={session ? () => setMenuOpen(true) : undefined}
       />
 
       {session && menuOpen && (
@@ -281,14 +276,10 @@ export function App() {
       )}
 
       <main className={tamClass}>
-        {isVisitForm ? (
-          <VisitFeedbackView lang={lang} />
-        ) : !session ? (
+        {!session ? (
           <LoginView lang={lang} onSignedIn={handleSignedIn} />
         ) : session.user.role === 'teacher' ? (
           <TeacherHome lang={lang} onNotify={showToast} />
-        ) : session.user.role === 'vp' ? (
-          <VicePrincipalHome lang={lang} />
         ) : (
           renderStudent()
         )}
