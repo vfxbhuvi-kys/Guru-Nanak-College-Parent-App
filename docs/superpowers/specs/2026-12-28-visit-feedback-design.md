@@ -14,28 +14,32 @@ the work is slow or goes wrong and fix it.
    the visit as a path and does not look like the college's own site.
 
 ## The student page (no sign-in, English and Tamil)
-Opened from a QR code at the office counter, at `/?visit`.
+Opened by scanning a QR code, at `/?visit`.
 
-1. Details: name, register number (optional), passed-out year, department
-2. Why they came: mark sheet, transfer certificate, degree certificate, other
-3. The visit as a path: Gate → Office → Payment → Collection, each marked
-   good, okay or bad. This is what makes the form different.
-4. Result: got it today, told to come again, or not received
-5. Comment (optional)
+1. Compulsory: name, department studied, passed-out year
+2. Compulsory: the work they came for (mark sheet, transfer certificate,
+   degree certificate, other)
+3. Compulsory: the departments involved (Office, Examination cell,
+   Accounts / fees, Library, My department, Principal's office, Other)
+4. **Visit trail (the unique feature):** the departments chosen become the
+   stops of their own path. Each stop is rated good, okay or bad and gets a
+   stamp.
+5. Compulsory: did they get it (today, told to come again, not received)
+6. Optional: register number, comment
 
-Then a thank-you screen.
+The thank-you screen is a "visit pass" showing the stamped trail.
 
-## The staff view (teacher sign-in)
-- All replies, newest first
-- The step with the most "bad" marks
+## The vice principal's view (own sign-in; teachers cannot see it)
+- All replies, newest first, for any date range
+- A scorecard for each department, worst first
 - How many visitors did not get their item the same day
-- Excel (CSV) download
-- A printable QR code for the counter
+- Report download at any time, as Excel (CSV) or PDF
+- A printable QR code
 
 ## Out of scope
 Requesting a certificate online, tracking a request, replying to a visitor.
 
 ## Calls left to the builder
-- A step the visitor did not use (for example Payment) can be left unmarked.
+- Every chosen stop must be rated.
 - The page is open to anyone, so the server checks every field and limits how
   many replies it accepts per hour.

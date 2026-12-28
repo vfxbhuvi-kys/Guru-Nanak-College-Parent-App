@@ -2,13 +2,19 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Passed-out students give feedback on a college visit without signing in; staff read it.
+**Goal:** Passed-out students give feedback on a college visit without signing in; the vice principal reads it.
 
-**Architecture:** One new table and two API actions in the existing handler (`visitSubmit` public, `visitList` teacher). A public React page at `/?visit` and a new teacher page inside `TeacherHome`.
+**Architecture:** One new table and two API actions in the existing handler (`visitSubmit` public, `visitList` vice principal). A public React page at `/?visit` and a new teacher page inside `TeacherHome`.
 
 **Tech Stack:** React 19, TypeScript, Vite, Postgres (`pg`), `node:test`; new dependency `qrcode` (+ `@types/qrcode`).
 
 **Spec:** `docs/superpowers/specs/2026-12-28-visit-feedback-design.md`
+
+## Changes from the vice principal requirement (these override the tasks below)
+- New role `vp` (users CHECK constraints updated idempotently; seeded as `viceprincipal` from `VP_PASSWORD`). Only `vp` may call `visitList`; the view replaces `TeacherHome` for that role.
+- `steps` is replaced by `stops`: `[{ dept, rating }]`, at least one, `dept` in `office|exam|accounts|library|department|principal|other` with no repeats, `rating` in `good|okay|bad`. Stored as `jsonb`.
+- `visitList` takes `{ from, to }` (optional dates, college time) and returns `scores: [{ dept, good, okay, bad }]`, worst first, instead of `badByStep`/`worstStep`.
+- The report downloads as CSV or prints to PDF.
 
 ## Global Constraints
 - English and Tamil for every visible string.
@@ -46,7 +52,7 @@ const visit = {
   result: 'again', comment: 'காத்திருந்தேன்', website: '',
 };
 
-test('a visitor sends feedback without signing in and only staff read it', async () => {
+test('a visitor sends feedback without signing in and only the vice principal reads it', async () => {
   assert.equal((await call('visitSubmit', visit)).status, 200);
   assert.equal((await call('visitList')).status, 401);
   assert.equal((await call('visitList', {}, student)).status, 403);
