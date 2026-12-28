@@ -2,8 +2,33 @@ import type { EventType, LocalizedText, ParentPortalDataset } from '../types';
 
 export interface AccountUser {
   username: string;
-  role: 'teacher' | 'student';
+  role: 'teacher' | 'student' | 'vp';
   name: LocalizedText;
+}
+
+export type Dept = 'office' | 'exam' | 'accounts' | 'library' | 'department' | 'principal' | 'other';
+export type Rating = 'good' | 'okay' | 'bad';
+export type Purpose = 'marksheet' | 'tc' | 'degree' | 'other';
+export type VisitResult = 'got' | 'again' | 'not';
+
+export interface VisitInput {
+  name: string;
+  regNo: string;
+  passedYear: number;
+  department: string;
+  purpose: Purpose;
+  stops: Array<{ dept: Dept; rating: Rating }>;
+  result: VisitResult;
+  comment: string;
+  /** Hidden from people; the server drops anything that fills it. */
+  website: string;
+}
+
+export interface VisitSummary {
+  total: number;
+  notSameDay: number;
+  scores: Array<{ dept: Dept; good: number; okay: number; bad: number }>;
+  replies: Array<Omit<VisitInput, 'website'> & { id: number; at: string }>;
 }
 
 export interface ClassStudent {
@@ -112,6 +137,8 @@ export const api = {
   login: (username: string, password: string) =>
     post<{ token: string; user: AccountUser }>('login', { username, password }),
   logout: () => post('logout'),
+  visitSubmit: (input: VisitInput) => post('visitSubmit', input),
+  visitList: (from: string, to: string) => post<VisitSummary>('visitList', { from, to }),
   portal: () => post<ParentPortalDataset>('portal'),
   classList: (year: number, section: string, date?: string) =>
     post<{ students: ClassStudent[] }>('classList', { year, section, date }),

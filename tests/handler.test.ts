@@ -17,9 +17,9 @@ let teacher = '';
 let student = '';
 
 before(async () => {
-  await db.query('DROP TABLE IF EXISTS notices, exams, alerts, arrears, feedback, marks, attendance, subjects, sessions, users CASCADE');
+  await db.query('DROP TABLE IF EXISTS visit_feedback, notices, exams, alerts, arrears, feedback, marks, attendance, subjects, sessions, users CASCADE');
   await db.query(readFileSync('db/schema.sql', 'utf8'));
-  for (const sql of seedStatements(hashPassword('teach-pass'), hashPassword('stud-pass'))) await db.query(sql);
+  for (const sql of seedStatements(hashPassword('teach-pass'), hashPassword('stud-pass'), hashPassword('vp-pass'))) await db.query(sql);
   teacher = (await login('teacher', 'teach-pass')).body.token;
   student = (await login('26bca001', 'stud-pass')).body.token;
 });
@@ -371,4 +371,68 @@ test('notices replace the sample PTM, events and add holidays', async () => {
   const list = (await call('noticeList', {}, teacher)).body.notices;
   await call('noticeDelete', { id: list[0].id }, teacher);
   assert.equal((await call('portal', {}, student)).body.holidays['2026-12-28'], undefined);
+});
+
+const visit = {
+  name: 'Kumar', regNo: '', passedYear: 2025, department: 'BCA', purpose: 'marksheet',
+  stops: [{ dept: 'office', rating: 'bad' }, { dept: 'exam', rating: 'good' }],
+  result: 'again', comment: 'காத்திருந்தேன்', website: '',
+};
+const principal = async () => (await login('viceprincipal', 'vp-pass')).body.token;
+
+test('a visitor sends feedback without signing in and only the vice principal reads it', async () => {
+  assert.equal((await call('visitSubmit', visit)).status, 200);
+  assert.equal((await call('visitList')).status, 401);
+  assert.equal((await call('visitList', {}, student)).status, 403);
+  assert.equal((await call('visitList', {}, teacher)).status, 403);
+  const list = (await call('visitList', {}, await principal())).body;
+  assert.equal(list.total, 1);
+  assert.equal(list.notSameDay, 1);
+  assert.deepEqual(list.scores, [
+    { dept: 'office', good: 0, okay: 0, bad: 1 },
+    { dept: 'exam', good: 1, okay: 0, bad: 0 },
+  ]);
+  assert.equal(list.replies[0].comment, 'காத்திருந்தேன்');
+  assert.deepEqual(list.replies[0].stops, visit.stops);
+});
+
+test('the vice principal cannot use student or teacher actions', async () => {
+  const vp = await principal();
+  const [first] = (await classList(1, 'A')).students;
+  for (const action of ['feedbackList', 'feedbackSend', 'portal', 'classList', 'saveMarks']) {
+    assert.equal((await call(action, { studentId: first.id, text: 'x' }, vp)).status, 403, action);
+  }
+});
+
+test('reports cover the chosen college dates', async () => {
+  const vp = await principal();
+  const total = async (range: object) => (await call('visitList', range, vp)).body.total;
+  assert.equal(await total({ from: '2026-12-24', to: '2026-12-24' }), 1);
+  assert.equal(await total({ to: '2026-12-23' }), 0);
+  assert.equal((await call('visitList', { from: '2026-12-25', to: '2026-12-24' }, vp)).status, 400);
+});
+
+test('bad or bot visit feedback is not stored', async () => {
+  for (const bad of [
+    { name: '  ' }, { name: 'x'.repeat(81) }, { regNo: 5 }, { department: '' },
+    { passedYear: 1969 }, { passedYear: 2027 }, { passedYear: '2025' }, { purpose: 'x' },
+    { stops: null }, { stops: [] }, { stops: [null] }, { stops: [{ dept: 'gym', rating: 'good' }] },
+    { stops: [{ dept: 'office', rating: 'great' }] },
+    { stops: [{ dept: 'office', rating: 'good' }, { dept: 'office', rating: 'bad' }] },
+    { result: 'x' }, { comment: 'x'.repeat(1001) },
+  ]) assert.equal((await call('visitSubmit', { ...visit, ...bad })).status, 400, JSON.stringify(bad));
+  assert.equal((await call('visitSubmit', { ...visit, website: 'spam' })).status, 200);
+  assert.equal((await call('visitList', {}, await principal())).body.total, 1);
+});
+
+test('replies are limited to 100 an hour', async () => {
+  for (let i = 1; i < 100; i++) assert.equal((await call('visitSubmit', visit)).status, 200);
+  assert.equal((await call('visitSubmit', visit)).body.error, 'too_many');
+  const later = new Date(NOW.getTime() + 61 * 60_000);
+  assert.equal((await handle(db, 'visitSubmit', visit, '', later)).status, 200);
+});
+
+test('running the schema again keeps the accounts', async () => {
+  await db.query(readFileSync('db/schema.sql', 'utf8'));
+  assert.equal((await login('viceprincipal', 'vp-pass')).status, 200);
 });
