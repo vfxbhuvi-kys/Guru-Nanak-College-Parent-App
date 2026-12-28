@@ -12,7 +12,7 @@ Bilingual (English & Tamil) Parent Portal & Teacher web app / PWA for Guru Nanak
 - **Student:** own attendance, marks, CGPA, calendar and a warning below 75%. Contacts are still sample content.
 
 After a change to `db/schema.sql`, run it on the database before deploying (it only adds what is missing).
-- **Visit feedback:** passed-out students open `/?visit` (or scan its QR code), no sign-in. The HOD reads the replies, downloads reports and prints the QR code.
+- **Visit feedback:** passed-out students open `/?visit`, no sign-in. The HOD reads the replies and downloads reports.
 - **HOD:** signs in under **Teacher** as `admin` with `1234` and must choose a new password at once. Adds teacher logins, gives each class a teacher, resets forgotten passwords and reads visit feedback. **Do this first sign-in right after deploying:** until then anyone who knows `1234` can take the account.
 - **Bulk marks:** under Marks → By subject, download the class's CSV, fill it in, upload it, check and Save. Blank cells keep the old mark.
 - **Missed attendance:** a period not saved one hour after it starts shows a red warning to the class's teacher and the HOD.

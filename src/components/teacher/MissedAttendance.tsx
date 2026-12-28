@@ -8,10 +8,12 @@ interface Props {
   /** The HOD also sees whose class it is. */
   showTeacher: boolean;
   onOpen: (missed: Missed) => void;
+  /** How many periods are missing, once known. */
+  onCount: (periods: number) => void;
 }
 
 /** The red warning that stays until every due period is saved. */
-export function MissedAttendance({ lang, showTeacher, onOpen }: Props) {
+export function MissedAttendance({ lang, showTeacher, onOpen, onCount }: Props) {
   const t = APP_TEXT[lang];
   const [list, setList] = useState<Missed[]>([]);
 
@@ -20,7 +22,11 @@ export function MissedAttendance({ lang, showTeacher, onOpen }: Props) {
     const load = () =>
       api
         .missed()
-        .then((res) => !cancelled && setList(res.missed))
+        .then((res) => {
+          if (cancelled) return;
+          setList(res.missed);
+          onCount(res.missed.reduce((sum, m) => sum + m.periods.length, 0));
+        })
         .catch(() => undefined);
     load();
     // A period falls due while the page is open.

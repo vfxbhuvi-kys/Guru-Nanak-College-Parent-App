@@ -25,7 +25,7 @@ import { api, setAuthToken, setSignedOutHandler } from './services/api';
 import type { Lang, TabId, ThemeMode } from './types';
 import { buildSnapshot, storage, type Session, type StudentCache } from './utils/storage';
 
-/** The QR code opens this: a form for anyone, whether or not this phone is signed in. */
+/** `/?visit` opens a form for anyone, whether or not this phone is signed in. */
 const isVisitForm = new URLSearchParams(window.location.search).has('visit');
 
 export function App() {
@@ -313,7 +313,7 @@ export function App() {
             <ChangePassword lang={lang} forced={!!session.user.mustChange} onDone={handlePasswordChanged} />
           </>
         ) : session.user.role === 'teacher' || session.user.role === 'hod' ? (
-          <TeacherHome lang={lang} isHod={session.user.role === 'hod'} onNotify={showToast} />
+          <TeacherHome lang={lang} name={session.user.name} isHod={session.user.role === 'hod'} onNotify={showToast} />
         ) : (
           renderStudent()
         )}

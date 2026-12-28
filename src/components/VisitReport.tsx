@@ -1,4 +1,3 @@
-import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import { APP_TEXT } from '../data/appText';
 import { VISIT_TEXT } from '../data/visitText';
@@ -7,17 +6,8 @@ import type { Lang } from '../types';
 import { downloadCsv } from '../utils/csv';
 import { collegeToday } from '../utils/date';
 
-const formLink = () => `${window.location.origin}/?visit`;
-
 const collegeTime = (iso: string) =>
   new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
-
-/** Prints either the report or only the QR poster; the print stylesheet reads the mark on <body>. */
-function print(what: 'report' | 'poster') {
-  document.body.dataset.print = what;
-  window.print();
-  delete document.body.dataset.print;
-}
 
 export function VisitReport({ lang }: { lang: Lang }) {
   const t = VISIT_TEXT[lang];
@@ -27,12 +17,7 @@ export function VisitReport({ lang }: { lang: Lang }) {
   const [data, setData] = useState<VisitSummary | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [qr, setQr] = useState('');
   const badRange = !!from && !!to && from > to;
-
-  useEffect(() => {
-    QRCode.toDataURL(formLink(), { width: 640, margin: 2 }).then(setQr).catch(() => undefined);
-  }, []);
 
   useEffect(() => {
     setData(null);
@@ -99,7 +84,7 @@ export function VisitReport({ lang }: { lang: Lang }) {
             <>
               <div className="field-grid no-print">
                 <button type="button" className="btn" onClick={download}>{a.excel}</button>
-                <button type="button" className="btn-secondary" onClick={() => print('report')}>{a.pdf}</button>
+                <button type="button" className="btn-secondary" onClick={() => window.print()}>{a.pdf}</button>
               </div>
               <div className="card">
                 <h2>{t.scorecard}</h2>
@@ -132,15 +117,6 @@ export function VisitReport({ lang }: { lang: Lang }) {
           )}
         </>
       )}
-
-      <div className="card poster">
-        <img src="/logo-192.png" alt="" width="72" height="72" />
-        <h2>{t.scan}</h2>
-        <p>{VISIT_TEXT[lang === 'en' ? 'ta' : 'en'].scan}</p>
-        {qr && <img className="qr" src={qr} alt={formLink()} />}
-        <small className="muted">{formLink()}</small>
-        <button type="button" className="btn-secondary no-print" onClick={() => print('poster')}>{t.printQr}</button>
-      </div>
     </div>
   );
 }

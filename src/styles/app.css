@@ -2937,15 +2937,10 @@ textarea {
 .visit .reply { gap: 4px; }
 .reply p, .reply h2 { margin: 0; overflow-wrap: anywhere; }
 .reply blockquote { margin: 4px 0 0; padding: 8px 12px; background: var(--card-elev); border-radius: 8px; overflow-wrap: anywhere; }
-.visit .poster { justify-items: center; text-align: center; margin-top: 24px; }
-.poster .qr { width: min(260px, 100%); border-radius: 8px; }
-.poster small { overflow-wrap: anywhere; }
-
 @media print {
-  body[data-print='report'] .poster { display: none !important; }
-  body[data-print='poster'] .visit > :not(.poster) { display: none !important; }
-  body[data-print='poster'] .poster { margin: 0; }
   .score-bar i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 .missed { display: grid; gap: 8px; justify-items: start; margin-bottom: 12px; }
 .missed .note-box-btn { text-align: left; min-height: 36px; }
+.field-grid.class-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.field-grid.class-pick button { margin: 0; }
