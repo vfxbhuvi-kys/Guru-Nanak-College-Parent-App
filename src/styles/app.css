@@ -2872,3 +2872,78 @@ textarea {
   .anim-stagger > * { animation: none !important; opacity: 1 !important; }
   tr { break-inside: avoid; }
 }
+
+/* ---------- Visit feedback ---------- */
+:root { --stamp-good: #0b6b45; --stamp-okay: #8a5a00; --stamp-bad: #b3200f; }
+:root[data-theme='dark'] { --stamp-good: #34d399; --stamp-okay: #fbbf24; --stamp-bad: #ff6b5b; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) { --stamp-good: #34d399; --stamp-okay: #fbbf24; --stamp-bad: #ff6b5b; }
+}
+.visit .card { display: grid; gap: 14px; }
+.visit label { display: block; }
+.visit input, .visit select, .visit textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.visit .field-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+.visit div.field-grid:not(.card) { margin-bottom: 12px; }
+.visit div.field-grid > button { margin: 0; height: 100%; }
+.visit fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.visit legend { padding: 0; font-weight: 700; margin-bottom: 8px; }
+.visit .bot-box { position: absolute; left: -9999px; width: 1px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-btn, .faces button {
+  border: 1.5px solid var(--line); background: var(--card); color: var(--text);
+  font: inherit; cursor: pointer; border-radius: 999px; min-height: 44px; padding: 8px 16px;
+}
+.chip-btn[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--card); }
+.faces { display: flex; gap: 8px; }
+.faces button { font-size: 24px; flex: 1; filter: grayscale(1); opacity: 0.65; }
+.faces button[aria-pressed='true'] { filter: none; opacity: 1; border-color: var(--text); background: var(--card-elev); }
+
+.trail { list-style: none; margin: 0; padding: 0; }
+.trail li { display: grid; grid-template-columns: 72px 1fr; gap: 12px; position: relative; padding-bottom: 18px; }
+.trail li:last-child { padding-bottom: 0; }
+.trail li:not(:last-child)::before {
+  content: ''; position: absolute; left: 35px; top: 66px; bottom: 6px; border-left: 2px dashed var(--line);
+}
+
+/* A rubber stamp, like the ones on a mark sheet. */
+.stamp {
+  width: 72px; height: 72px; border-radius: 50%; display: grid; place-content: center; justify-items: center;
+  text-align: center; font-size: 12px; line-height: 1.15; border: 3px double currentColor;
+  transform: rotate(-9deg); box-sizing: border-box; padding: 4px; overflow-wrap: anywhere;
+}
+.stamp.good { color: var(--stamp-good); }
+.stamp.okay { color: var(--stamp-okay); }
+.stamp.bad { color: var(--stamp-bad); }
+.stamp.blank { border: 2px dashed var(--line); transform: none; }
+.stamp:not(.blank) { animation: stamp-down 0.25s ease-out; }
+@keyframes stamp-down { from { transform: rotate(-9deg) scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stamp:not(.blank) { animation: none; } }
+
+.visit-pass { border-top: 4px dashed var(--line); }
+.visit-pass p { display: grid; margin: 0; }
+.pass-stamps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 14px; }
+.pass-stamps .stamp { width: 104px; height: 104px; }
+.pass-stamps small { font-size: 10px; }
+
+.visit-counts { grid-template-columns: 1fr 1fr; margin: 0 0 12px; }
+.visit-counts dt { font-size: 13px; color: var(--muted); }
+.visit-counts dd { margin: 0; font-size: 30px; font-weight: 800; }
+.visit-counts dd.low { color: var(--bad); }
+.score { display: grid; gap: 4px; }
+.score-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); }
+.score-bar .good { background: var(--stamp-good); }
+.score-bar .okay { background: var(--stamp-okay); }
+.score-bar .bad { background: var(--stamp-bad); }
+.visit .reply { gap: 4px; }
+.reply p, .reply h2 { margin: 0; overflow-wrap: anywhere; }
+.reply blockquote { margin: 4px 0 0; padding: 8px 12px; background: var(--card-elev); border-radius: 8px; overflow-wrap: anywhere; }
+.visit .poster { justify-items: center; text-align: center; margin-top: 24px; }
+.poster .qr { width: min(260px, 100%); border-radius: 8px; }
+.poster small { overflow-wrap: anywhere; }
+
+@media print {
+  body[data-print='report'] .poster { display: none !important; }
+  body[data-print='poster'] .visit > :not(.poster) { display: none !important; }
+  body[data-print='poster'] .poster { margin: 0; }
+  .score-bar i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
