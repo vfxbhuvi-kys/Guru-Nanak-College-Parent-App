@@ -17,9 +17,9 @@ let teacher = '';
 let student = '';
 
 before(async () => {
-  await db.query('DROP TABLE IF EXISTS notices, exams, alerts, arrears, feedback, marks, attendance, subjects, sessions, users CASCADE');
+  await db.query('DROP TABLE IF EXISTS teacher_classes, visit_feedback, notices, exams, alerts, arrears, feedback, marks, attendance, subjects, sessions, users CASCADE');
   await db.query(readFileSync('db/schema.sql', 'utf8'));
-  for (const sql of seedStatements(hashPassword('teach-pass'), hashPassword('stud-pass'))) await db.query(sql);
+  for (const sql of seedStatements(hashPassword('teach-pass'), hashPassword('stud-pass'), hashPassword('1234'))) await db.query(sql);
   teacher = (await login('teacher', 'teach-pass')).body.token;
   student = (await login('26bca001', 'stud-pass')).body.token;
 });
@@ -371,4 +371,138 @@ test('notices replace the sample PTM, events and add holidays', async () => {
   const list = (await call('noticeList', {}, teacher)).body.notices;
   await call('noticeDelete', { id: list[0].id }, teacher);
   assert.equal((await call('portal', {}, student)).body.holidays['2026-12-28'], undefined);
+});
+
+const hod = async () => {
+  const first = await login('admin', '1234');
+  if (first.status === 200) {
+    await call('changePassword', { oldPassword: '1234', newPassword: 'hod-pass' }, first.body.token);
+    return first.body.token as string;
+  }
+  return (await login('admin', 'hod-pass')).body.token as string;
+};
+
+test('admin must replace 1234 before doing anything', async () => {
+  const first = (await login('admin', '1234')).body;
+  assert.equal(first.user.role, 'hod');
+  assert.equal(first.user.mustChange, true);
+  assert.equal((await call('accountList', {}, first.token)).body.error, 'change_password');
+  for (const newPassword of ['1234', '12345', undefined]) {
+    assert.equal((await call('changePassword', { oldPassword: '1234', newPassword }, first.token)).status, 400);
+  }
+  assert.equal((await call('changePassword', { oldPassword: 'no', newPassword: 'hod-pass' }, first.token)).status, 400);
+  assert.equal((await call('changePassword', { oldPassword: '1234', newPassword: 'hod-pass' }, first.token)).status, 200);
+  assert.equal((await call('accountList', {}, first.token)).status, 200);
+  assert.equal((await login('admin', '1234')).status, 401);
+});
+
+const visit = {
+  name: 'Kumar', regNo: '', passedYear: 2025, department: 'BCA', purpose: 'marksheet',
+  stops: [{ dept: 'office', rating: 'bad' }, { dept: 'exam', rating: 'good' }],
+  result: 'again', comment: 'காத்திருந்தேன்', website: '',
+};
+
+test('a visitor sends feedback without signing in and only the HOD reads it', async () => {
+  assert.equal((await call('visitSubmit', visit)).status, 200);
+  assert.equal((await call('visitList')).status, 401);
+  assert.equal((await call('visitList', {}, student)).status, 403);
+  assert.equal((await call('visitList', {}, teacher)).status, 403);
+  const list = (await call('visitList', {}, await hod())).body;
+  assert.equal(list.total, 1);
+  assert.equal(list.notSameDay, 1);
+  assert.deepEqual(list.scores, [
+    { dept: 'office', good: 0, okay: 0, bad: 1 },
+    { dept: 'exam', good: 1, okay: 0, bad: 0 },
+  ]);
+  assert.equal(list.replies[0].comment, 'காத்திருந்தேன்');
+  assert.deepEqual(list.replies[0].stops, visit.stops);
+});
+
+test('reports cover the chosen college dates', async () => {
+  const admin = await hod();
+  const total = async (range: object) => (await call('visitList', range, admin)).body.total;
+  assert.equal(await total({ from: '2026-12-24', to: '2026-12-24' }), 1);
+  assert.equal(await total({ to: '2026-12-23' }), 0);
+  assert.equal((await call('visitList', { from: '2026-12-25', to: '2026-12-24' }, admin)).status, 400);
+});
+
+test('bad or bot visit feedback is not stored', async () => {
+  for (const bad of [
+    { name: '  ' }, { name: 'x'.repeat(81) }, { regNo: 5 }, { department: '' },
+    { passedYear: 1969 }, { passedYear: 2027 }, { passedYear: '2025' }, { purpose: 'x' },
+    { stops: null }, { stops: [] }, { stops: [null] }, { stops: [{ dept: 'gym', rating: 'good' }] },
+    { stops: [{ dept: 'office', rating: 'great' }] },
+    { stops: [{ dept: 'office', rating: 'good' }, { dept: 'office', rating: 'bad' }] },
+    { result: 'x' }, { comment: 'x'.repeat(1001) },
+  ]) assert.equal((await call('visitSubmit', { ...visit, ...bad })).status, 400, JSON.stringify(bad));
+  assert.equal((await call('visitSubmit', { ...visit, website: 'spam' })).status, 200);
+  assert.equal((await call('visitList', {}, await hod())).body.total, 1);
+});
+
+test('replies are limited to 100 an hour', async () => {
+  for (let i = 1; i < 100; i++) assert.equal((await call('visitSubmit', visit)).status, 200);
+  assert.equal((await call('visitSubmit', visit)).body.error, 'too_many');
+  const later = new Date(NOW.getTime() + 61 * 60_000);
+  assert.equal((await handle(db, 'visitSubmit', visit, '', later)).status, 200);
+});
+
+test('running the schema again keeps the accounts', async () => {
+  await db.query(readFileSync('db/schema.sql', 'utf8'));
+  assert.equal((await login('admin', 'hod-pass')).status, 200);
+});
+
+test('a parent changes their own password and other devices are signed out', async () => {
+  const one = (await login('26BCA005', 'stud-pass')).body.token;
+  const two = (await login('26BCA005', 'stud-pass')).body.token;
+  assert.equal((await call('changePassword', { oldPassword: 'stud-pass', newPassword: 'mine-123' }, one)).status, 200);
+  assert.equal((await call('me', {}, one)).status, 200);
+  assert.equal((await call('me', {}, two)).status, 401);
+  assert.equal((await login('26BCA005', 'mine-123')).status, 200);
+});
+
+test('only the HOD resets passwords, and a reset one must be changed', async () => {
+  const admin = await hod();
+  const { accounts } = (await call('accountList', { query: '26BCA006' }, admin)).body;
+  assert.equal(accounts.length, 1);
+  const input = { userId: accounts[0].id, password: 'temp-99' };
+  for (const token of [teacher, student]) assert.equal((await call('resetPassword', input, token)).status, 403);
+  assert.equal((await call('resetPassword', input, admin)).status, 200);
+  const next = (await login('26BCA006', 'temp-99')).body;
+  assert.equal(next.user.mustChange, true);
+  assert.equal((await call('portal', {}, next.token)).body.error, 'change_password');
+  const self = (await call('accountList', { query: 'admin' }, admin)).body.accounts[0];
+  assert.equal((await call('resetPassword', { userId: self.id, password: 'temp-99' }, admin)).status, 400);
+});
+
+test('the HOD creates a teacher and missed periods are reported until saved', async () => {
+  const admin = await hod();
+  const input = { username: 'Ravi', name: 'Mr. Ravi', password: 'temp-11', classes: [{ year: 1, section: 'C' }] };
+  assert.equal((await call('teacherAdd', input, teacher)).status, 403);
+  assert.equal((await call('teacherAdd', input, admin)).status, 200);
+  assert.equal((await call('teacherAdd', input, admin)).body.error, 'username_taken');
+  const first = (await login('ravi', 'temp-11')).body.token;
+  await call('changePassword', { oldPassword: 'temp-11', newPassword: 'ravi-pass' }, first);
+
+  // NOW is 11:30 at the college: periods 1 and 2 began over an hour ago.
+  const mine = async () => (await call('missed', {}, first)).body.missed;
+  assert.deepEqual((await mine()).map((m: any) => [m.date, m.year, m.section, m.periods]), [['2026-12-24', 1, 'C', [1, 2]]]);
+  assert.equal((await call('missed', {}, admin)).body.missed[0].teacher, 'Mr. Ravi');
+  assert.deepEqual((await call('missed', {}, teacher)).body.missed, []);
+
+  const [pupil] = (await classList(1, 'C')).students;
+  await call('saveAttendance', { year: 1, section: 'C', date: '2026-12-24', periods: [1, 2], entries: [{ studentId: pupil.id, present: true }] }, first);
+  assert.deepEqual(await mine(), []);
+  // The next day, the periods left unsaved yesterday are still owed.
+  const later = await handle(db, 'missed', {}, first, new Date('2026-12-26T02:00:00Z'));
+  assert.deepEqual(later.body.missed.map((m: any) => [m.date, m.periods]), [['2026-12-24', [3, 4, 5]]]);
+});
+
+test('the HOD can use teacher actions and read visit feedback', async () => {
+  const admin = await hod();
+  assert.equal((await call('classList', { year: 1, section: 'A' }, admin)).status, 200);
+  assert.equal((await call('visitList', {}, admin)).status, 200);
+});
+
+test('there is no vice principal account', async () => {
+  await assert.rejects(db.query(`INSERT INTO users (username, password_hash, role, name_en, name_ta) VALUES ('x', 'x', 'vp', 'x', 'x')`));
 });

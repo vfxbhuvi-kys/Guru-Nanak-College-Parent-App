@@ -111,3 +111,37 @@ CREATE TABLE IF NOT EXISTS notices (
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS notices_one_holiday ON notices (day) WHERE kind = 'holiday';
+
+-- This check is replaced so an existing database accepts staff without a class.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_check;
+ALTER TABLE users ADD CONSTRAINT users_check
+  CHECK (role <> 'student' OR (class_year IS NOT NULL AND section IS NOT NULL AND roll_no IS NOT NULL));
+
+-- Feedback from passed-out students about a visit. Sent without signing in.
+CREATE TABLE IF NOT EXISTS visit_feedback (
+  id          serial PRIMARY KEY,
+  name        text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
+  reg_no      text NOT NULL CHECK (char_length(reg_no) <= 20),
+  passed_year int NOT NULL,
+  department  text NOT NULL CHECK (char_length(department) BETWEEN 1 AND 60),
+  purpose     text NOT NULL CHECK (purpose IN ('marksheet', 'tc', 'degree', 'other')),
+  stops       jsonb NOT NULL,
+  result      text NOT NULL CHECK (result IN ('got', 'again', 'not')),
+  comment     text NOT NULL CHECK (char_length(comment) <= 1000),
+  created_at  timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS visit_feedback_at ON visit_feedback (created_at);
+
+-- The HOD (admin) role, forced password changes, and each class's responsible teacher.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('teacher', 'student', 'hod'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change boolean NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS teacher_classes (
+  class_year int NOT NULL CHECK (class_year BETWEEN 1 AND 3),
+  section    text NOT NULL CHECK (section IN ('A', 'B', 'C')),
+  teacher_id int NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  since      date NOT NULL,
+  PRIMARY KEY (class_year, section)
+);

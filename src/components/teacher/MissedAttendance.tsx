@@ -1,0 +1,46 @@
+import { useEffect, useState } from 'react';
+import { APP_TEXT } from '../../data/appText';
+import { api, type Missed } from '../../services/api';
+import type { Lang } from '../../types';
+
+interface Props {
+  lang: Lang;
+  /** The HOD also sees whose class it is. */
+  showTeacher: boolean;
+  onOpen: (missed: Missed) => void;
+}
+
+/** The red warning that stays until every due period is saved. */
+export function MissedAttendance({ lang, showTeacher, onOpen }: Props) {
+  const t = APP_TEXT[lang];
+  const [list, setList] = useState<Missed[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () =>
+      api
+        .missed()
+        .then((res) => !cancelled && setList(res.missed))
+        .catch(() => undefined);
+    load();
+    // A period falls due while the page is open.
+    const timer = window.setInterval(load, 5 * 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  if (!list.length) return null;
+  return (
+    <div className="note-box bad missed" role="alert">
+      <b>{t.missedTitle}</b>
+      {list.map((m) => (
+        <button key={`${m.date}-${m.year}${m.section}`} type="button" className="note-box-btn" onClick={() => onOpen(m)}>
+          {m.date} · {m.year}{m.section} · {m.periods.map((p) => `P${p}`).join(' ')}
+          {showTeacher && ` · ${m.teacher}`}
+        </button>
+      ))}
+    </div>
+  );
+}

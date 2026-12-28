@@ -25,7 +25,8 @@ export function LoginView({ lang, onSignedIn }: LoginViewProps) {
     setError('');
     try {
       const session = await api.login(username.trim(), password);
-      if (session.user.role !== role) {
+      // The HOD signs in under Teacher.
+      if ((session.user.role === 'hod' ? 'teacher' : session.user.role) !== role) {
         setAuthToken(session.token);
         api.logout().catch(() => undefined);
         setAuthToken('');
