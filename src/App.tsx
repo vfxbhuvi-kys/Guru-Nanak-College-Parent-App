@@ -17,7 +17,6 @@ import { MessagesView } from './components/MessagesView';
 import { PtmView } from './components/PtmView';
 import { SideDrawer } from './components/SideDrawer';
 import { TeacherHome } from './components/teacher/TeacherHome';
-import { VicePrincipalHome } from './components/VicePrincipalHome';
 import { VisitFeedbackView } from './components/VisitFeedbackView';
 import { APP_TEXT } from './data/appText';
 import { COLLEGE_DATA } from './data/collegeData';
@@ -315,8 +314,6 @@ export function App() {
           </>
         ) : session.user.role === 'teacher' || session.user.role === 'hod' ? (
           <TeacherHome lang={lang} isHod={session.user.role === 'hod'} onNotify={showToast} />
-        ) : session.user.role === 'vp' ? (
-          <VicePrincipalHome lang={lang} />
         ) : (
           renderStudent()
         )}

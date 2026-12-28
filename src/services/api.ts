@@ -2,7 +2,7 @@ import type { EventType, LocalizedText, ParentPortalDataset } from '../types';
 
 export interface AccountUser {
   username: string;
-  role: 'teacher' | 'student' | 'vp' | 'hod';
+  role: 'teacher' | 'student' | 'hod';
   name: LocalizedText;
   /** A first or reset password: nothing opens until it is replaced. */
   mustChange?: boolean;

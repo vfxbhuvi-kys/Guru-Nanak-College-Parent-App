@@ -31,7 +31,7 @@ interface VisitText {
   thanks: string;
   pass: string;
   another: string;
-  // Vice principal
+  // HOD report
   report: string;
   replies: string;
   notSameDay: string;

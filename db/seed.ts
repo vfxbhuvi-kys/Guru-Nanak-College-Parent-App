@@ -24,19 +24,13 @@ const SUBJECTS: Array<[number, string, string, number]> = [
 ];
 
 /** Password hashes are `scrypt$hex$hex`, and every other value here is a constant. */
-export function seedStatements(teacherHash: string, studentHash: string, vpHash?: string, hodHash?: string): string[] {
+export function seedStatements(teacherHash: string, studentHash: string, hodHash?: string): string[] {
   const subjects = SUBJECTS.map(([year, en, ta, credits], i) => {
     const position = i % 5;
     return `('BCA${year}0${position + 1}',${year},${position},'${en}','${ta}',${credits})`;
   });
   const names = FIRST.map(([en, ta]) => `['${en}','${ta}']`).join(',');
   const initials = INITIALS.map(([en, ta]) => `['${en}','${ta}']`).join(',');
-  const principal = vpHash
-    ? [
-        `INSERT INTO users (username,password_hash,role,name_en,name_ta)
-     VALUES ('viceprincipal','${vpHash}','vp','Vice Principal','துணை முதல்வர்') ON CONFLICT (username) DO NOTHING`,
-      ]
-    : [];
   // The HOD's first password is known, so it must be changed at the first sign-in.
   const hod = hodHash
     ? [
@@ -45,7 +39,6 @@ export function seedStatements(teacherHash: string, studentHash: string, vpHash?
       ]
     : [];
   return [
-    ...principal,
     ...hod,
     `INSERT INTO users (username,password_hash,role,name_en,name_ta)
      VALUES ('teacher','${teacherHash}','teacher','Mrs. Kavitha','திருமதி கவிதா') ON CONFLICT (username) DO NOTHING`,
@@ -61,16 +54,14 @@ export function seedStatements(teacherHash: string, studentHash: string, vpHash?
 }
 
 // `DATABASE_URL=... TEACHER_PASSWORD=... STUDENT_PASSWORD=... npm run db:setup`
-// Add VP_PASSWORD=... to create the vice principal's account.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { DATABASE_URL, TEACHER_PASSWORD, STUDENT_PASSWORD, VP_PASSWORD } = process.env;
+  const { DATABASE_URL, TEACHER_PASSWORD, STUDENT_PASSWORD } = process.env;
   if (!DATABASE_URL || !TEACHER_PASSWORD || !STUDENT_PASSWORD) {
     throw new Error('Set DATABASE_URL, TEACHER_PASSWORD and STUDENT_PASSWORD.');
   }
   const db = new pg.Pool({ connectionString: DATABASE_URL });
   await db.query(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
-  const vpHash = VP_PASSWORD ? hashPassword(VP_PASSWORD) : undefined;
-  for (const sql of seedStatements(hashPassword(TEACHER_PASSWORD), hashPassword(STUDENT_PASSWORD), vpHash, hashPassword('1234'))) {
+  for (const sql of seedStatements(hashPassword(TEACHER_PASSWORD), hashPassword(STUDENT_PASSWORD), hashPassword('1234'))) {
     await db.query(sql);
   }
   await db.end();

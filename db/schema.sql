@@ -135,7 +135,7 @@ CREATE INDEX IF NOT EXISTS visit_feedback_at ON visit_feedback (created_at);
 
 -- The HOD (admin) role, forced password changes, and each class's responsible teacher.
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('teacher', 'student', 'vp', 'hod'));
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('teacher', 'student', 'hod'));
 ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change boolean NOT NULL DEFAULT false;
 
 CREATE TABLE IF NOT EXISTS teacher_classes (

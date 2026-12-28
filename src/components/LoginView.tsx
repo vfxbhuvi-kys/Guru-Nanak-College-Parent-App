@@ -12,7 +12,7 @@ interface LoginViewProps {
 export function LoginView({ lang, onSignedIn }: LoginViewProps) {
   const t = APP_TEXT[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
-  const [role, setRole] = useState<'student' | 'teacher' | 'vp' | 'hod'>('student');
+  const [role, setRole] = useState<'student' | 'teacher'>('student');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
@@ -25,7 +25,8 @@ export function LoginView({ lang, onSignedIn }: LoginViewProps) {
     setError('');
     try {
       const session = await api.login(username.trim(), password);
-      if (session.user.role !== role) {
+      // The HOD signs in under Teacher.
+      if ((session.user.role === 'hod' ? 'teacher' : session.user.role) !== role) {
         setAuthToken(session.token);
         api.logout().catch(() => undefined);
         setAuthToken('');
@@ -54,7 +55,7 @@ export function LoginView({ lang, onSignedIn }: LoginViewProps) {
       </div>
 
       <div className="role-switch login-role-switch" role="tablist">
-        {(['student', 'teacher', 'hod', 'vp'] as const).map((r) => (
+        {(['student', 'teacher'] as const).map((r) => (
           <button
             key={r}
             type="button"

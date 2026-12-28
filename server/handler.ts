@@ -310,11 +310,6 @@ export async function handle(
     if (action === 'changePassword') return ok(await accounts.changePassword(db, body, user, token));
     // A known or temporary password opens nothing until it is replaced.
     if (user.must_change) return fail(403, 'change_password');
-    // The vice principal has this one action and no other.
-    if (action === 'visitList' || user.role === 'vp') {
-      if (action !== 'visitList' || (user.role !== 'vp' && user.role !== 'hod')) return fail(403, 'not_allowed');
-      return ok(await visitList(db, body));
-    }
     if (action === 'portal') {
       if (user.role !== 'student') return fail(403, 'not_allowed');
       return ok(await buildDataset(db, user.id, collegeDate(now)));
@@ -328,6 +323,10 @@ export async function handle(
     if (action === 'feedbackSend') return await feedbackSend(db, body, user, now);
 
     if (user.role !== 'teacher' && user.role !== 'hod') return fail(403, 'not_allowed');
+    if (action === 'visitList') {
+      if (user.role !== 'hod') return fail(403, 'not_allowed');
+      return ok(await visitList(db, body));
+    }
     if (action === 'missed') return ok(await accounts.missed(db, user, collegeDate(now), now));
     if (['accountList', 'resetPassword', 'teacherAdd', 'teacherClasses'].includes(action)) {
       if (user.role !== 'hod') return fail(403, 'not_allowed');

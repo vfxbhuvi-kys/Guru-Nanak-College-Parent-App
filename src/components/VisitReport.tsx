@@ -19,7 +19,7 @@ function print(what: 'report' | 'poster') {
   delete document.body.dataset.print;
 }
 
-export function VicePrincipalHome({ lang }: { lang: Lang }) {
+export function VisitReport({ lang }: { lang: Lang }) {
   const t = VISIT_TEXT[lang];
   const a = APP_TEXT[lang];
   const [from, setFrom] = useState('');

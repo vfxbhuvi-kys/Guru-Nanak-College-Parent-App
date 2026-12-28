@@ -1,9 +1,8 @@
 export const APP_TEXT = {
   en: {
     loginTitle: 'Sign in',
-    student: 'Student',
+    student: 'Parent',
     teacher: 'Teacher',
-    vp: 'Vice Principal',
     hod: 'HOD',
     changePassword: 'Change password',
     oldPassword: 'Current password',
@@ -118,9 +117,8 @@ export const APP_TEXT = {
   },
   ta: {
     loginTitle: 'உள்நுழைவு',
-    student: 'மாணவர்',
+    student: 'பெற்றோர்',
     teacher: 'ஆசிரியர்',
-    vp: 'துணை முதல்வர்',
     hod: 'துறைத் தலைவர்',
     changePassword: 'கடவுச்சொல்லை மாற்று',
     oldPassword: 'தற்போதைய கடவுச்சொல்',

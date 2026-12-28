@@ -1,4 +1,4 @@
-/** Visit feedback from passed-out students: anyone may send it, only the vice principal reads it. */
+/** Visit feedback from passed-out students: anyone may send it, only the HOD reads it. */
 import { BadRequest, check, parseDate } from './check.js';
 import type { Db } from './db.js';
 

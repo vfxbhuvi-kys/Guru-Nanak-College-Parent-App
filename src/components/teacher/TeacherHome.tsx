@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { APP_TEXT } from '../../data/appText';
 import type { Lang } from '../../types';
 import { VISIT_TEXT } from '../../data/visitText';
-import { VicePrincipalHome } from '../VicePrincipalHome';
+import { VisitReport } from '../VisitReport';
 import { Accounts } from './Accounts';
 import { MissedAttendance } from './MissedAttendance';
 import { AttendanceSheet } from './AttendanceSheet';
@@ -53,7 +53,7 @@ export function TeacherHome({ lang, isHod, onNotify }: TeacherHomeProps) {
         ) : page === 'accounts' ? (
           <Accounts lang={lang} onNotify={onNotify} />
         ) : page === 'visits' ? (
-          <VicePrincipalHome lang={lang} />
+          <VisitReport lang={lang} />
         ) : (
           <NoticesManager lang={lang} onNotify={onNotify} />
         )}
