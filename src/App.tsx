@@ -25,7 +25,7 @@ import { api, setAuthToken, setSignedOutHandler } from './services/api';
 import type { Lang, TabId, ThemeMode } from './types';
 import { buildSnapshot, storage, type Session, type StudentCache } from './utils/storage';
 
-/** The QR code opens this: a form for anyone, whether or not this phone is signed in. */
+/** `/?visit` opens a form for anyone, whether or not this phone is signed in. */
 const isVisitForm = new URLSearchParams(window.location.search).has('visit');
 
 export function App() {

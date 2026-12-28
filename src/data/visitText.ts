@@ -39,8 +39,6 @@ interface VisitText {
   from: string;
   to: string;
   noReplies: string;
-  scan: string;
-  printQr: string;
 }
 
 export const VISIT_TEXT: Record<'en' | 'ta', VisitText> = {
@@ -80,8 +78,6 @@ export const VISIT_TEXT: Record<'en' | 'ta', VisitText> = {
     from: 'From',
     to: 'To',
     noReplies: 'No feedback for these dates.',
-    scan: 'Scan to tell us about your visit',
-    printQr: 'Print QR poster',
   },
   ta: {
     title: 'உங்கள் வருகை எப்படி இருந்தது?',
@@ -119,7 +115,5 @@ export const VISIT_TEXT: Record<'en' | 'ta', VisitText> = {
     from: 'முதல்',
     to: 'வரை',
     noReplies: 'இந்தத் தேதிகளில் கருத்து இல்லை.',
-    scan: 'உங்கள் வருகை பற்றிச் சொல்ல ஸ்கேன் செய்யுங்கள்',
-    printQr: 'QR சுவரொட்டியை அச்சிடு',
   },
 };
