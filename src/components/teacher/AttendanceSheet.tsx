@@ -26,10 +26,10 @@ function initialChoice(student: ClassStudent, periods: number[]): Choice {
   return null;
 }
 
-export function AttendanceSheet({ lang, year, section, dirty, onNotify }: SheetProps) {
+export function AttendanceSheet({ lang, year, section, dirty, onNotify, initialDate }: SheetProps & { initialDate?: string }) {
   const t = APP_TEXT[lang];
   const today = collegeToday();
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(initialDate ?? today);
   const [period, setPeriod] = useState(0);
   const [students, setStudents] = useState<ClassStudent[] | null>(null);
   const [choices, setChoices] = useState<Record<number, Choice>>({});

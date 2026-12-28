@@ -2,6 +2,10 @@ import { ArrowLeft, ChevronRight } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { APP_TEXT } from '../../data/appText';
 import type { Lang } from '../../types';
+import { VISIT_TEXT } from '../../data/visitText';
+import { VicePrincipalHome } from '../VicePrincipalHome';
+import { Accounts } from './Accounts';
+import { MissedAttendance } from './MissedAttendance';
 import { AttendanceSheet } from './AttendanceSheet';
 import { ExamsManager } from './ExamsManager';
 import { FeedbackSheet } from './FeedbackSheet';
@@ -11,18 +15,21 @@ import { ReportSheet } from './ReportSheet';
 
 interface TeacherHomeProps {
   lang: Lang;
+  isHod: boolean;
   onNotify: (msg: string) => void;
 }
 
 const SECTIONS = ['A', 'B', 'C'];
 
-export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
+export function TeacherHome({ lang, isHod, onNotify }: TeacherHomeProps) {
   const t = APP_TEXT[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
   const [year, setYear] = useState<number | null>(null);
   const [section, setSection] = useState<string | null>(null);
   const [tab, setTab] = useState<'attendance' | 'marks' | 'report' | 'feedback'>('attendance');
-  const [page, setPage] = useState<'classes' | 'exams' | 'notices'>('classes');
+  const [page, setPage] = useState<'classes' | 'exams' | 'notices' | 'accounts' | 'visits'>('classes');
+  /** Set when a missed period was tapped, so the sheet opens on that date. */
+  const [date, setDate] = useState<string | undefined>();
   /** Set by the open sheet while it has unsaved edits. */
   const dirty = useRef(false);
 
@@ -43,6 +50,10 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
         </div>
         {page === 'exams' ? (
           <ExamsManager lang={lang} onNotify={onNotify} />
+        ) : page === 'accounts' ? (
+          <Accounts lang={lang} onNotify={onNotify} />
+        ) : page === 'visits' ? (
+          <VicePrincipalHome lang={lang} />
         ) : (
           <NoticesManager lang={lang} onNotify={onNotify} />
         )}
@@ -53,6 +64,16 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
   if (year === null) {
     return (
       <div className={`anim-stagger ${tamClass}`}>
+        <MissedAttendance
+          lang={lang}
+          showTeacher={isHod}
+          onOpen={(m) => {
+            setDate(m.date);
+            setTab('attendance');
+            setYear(m.year);
+            setSection(m.section);
+          }}
+        />
         <h1 className="page-title">{t.classes}</h1>
         {t.year.map((label, i) => (
           <button key={label} type="button" className="card pick-row" onClick={() => setYear(i + 1)}>
@@ -60,9 +81,10 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
             <ChevronRight size={18} aria-hidden="true" />
           </button>
         ))}
-        {(['exams', 'notices'] as const).map((key) => (
+        {(isHod ? (['exams', 'notices', 'accounts', 'visits'] as const) : (['exams', 'notices'] as const)).map((key) => (
           <button key={key} type="button" className="card pick-row" onClick={() => setPage(key)}>
-            {key === 'exams' ? t.examsTitle : t.noticesTitle}
+            {key === 'exams' ? t.examsTitle : key === 'notices' ? t.noticesTitle
+              : key === 'accounts' ? t.accounts : VISIT_TEXT[lang].report}
             <ChevronRight size={18} aria-hidden="true" />
           </button>
         ))}
@@ -96,6 +118,7 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
               type="button"
               className="card pick-row"
               onClick={() => {
+                setDate(undefined);
                 setTab('attendance');
                 setSection(s);
               }}
@@ -122,7 +145,7 @@ export function TeacherHome({ lang, onNotify }: TeacherHomeProps) {
             ))}
           </div>
           {tab === 'attendance' ? (
-            <AttendanceSheet lang={lang} year={year} section={section} dirty={dirty} onNotify={onNotify} />
+            <AttendanceSheet initialDate={date} lang={lang} year={year} section={section} dirty={dirty} onNotify={onNotify} />
           ) : tab === 'marks' ? (
             <MarksSheet lang={lang} year={year} section={section} dirty={dirty} onNotify={onNotify} />
           ) : tab === 'report' ? (

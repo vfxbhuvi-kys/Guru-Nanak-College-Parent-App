@@ -13,7 +13,9 @@ Bilingual (English & Tamil) Parent Portal & Teacher web app / PWA for Guru Nanak
 
 After a change to `db/schema.sql`, run it on the database before deploying (it only adds what is missing).
 - **Visit feedback:** passed-out students open `/?visit` (or scan its QR code), no sign-in. The vice principal signs in as `viceprincipal` to read the replies, download reports and print the QR code. Create that account with `VP_PASSWORD` in `npm run db:setup`.
-- **Side menu:** English / Tamil and sign out.
+- **HOD:** signs in as `admin` with `1234` and must choose a new password at once. Adds teacher logins, gives each class a teacher, resets forgotten passwords and reads visit feedback. **Do this first sign-in right after deploying:** until then anyone who knows `1234` can take the account.
+- **Missed attendance:** a period not saved one hour after it starts shows a red warning to the class's teacher and the HOD.
+- **Side menu:** English / Tamil, change password and sign out.
 
 ## Database (Neon)
 

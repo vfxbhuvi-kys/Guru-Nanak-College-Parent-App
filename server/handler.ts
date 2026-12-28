@@ -1,3 +1,4 @@
+import * as accounts from './accounts.js';
 import { COLLEGE_DATA } from '../src/data/collegeData.js';
 import { newToken, tokenHash, verifyPassword } from './auth.js';
 import { BadRequest, check, parseClass, parseDate } from './check.js';
@@ -27,6 +28,7 @@ const publicUser = (u: any) => ({
   username: u.username,
   role: u.role,
   name: { en: u.name_en, ta: u.name_ta },
+  mustChange: u.must_change,
 });
 
 async function login(db: Db, body: any, now: Date): Promise<Result> {
@@ -305,9 +307,12 @@ export async function handle(
       await db.query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash(token)]);
       return ok();
     }
+    if (action === 'changePassword') return ok(await accounts.changePassword(db, body, user, token));
+    // A known or temporary password opens nothing until it is replaced.
+    if (user.must_change) return fail(403, 'change_password');
     // The vice principal has this one action and no other.
     if (action === 'visitList' || user.role === 'vp') {
-      if (user.role !== 'vp' || action !== 'visitList') return fail(403, 'not_allowed');
+      if (action !== 'visitList' || (user.role !== 'vp' && user.role !== 'hod')) return fail(403, 'not_allowed');
       return ok(await visitList(db, body));
     }
     if (action === 'portal') {
@@ -322,7 +327,15 @@ export async function handle(
     if (action === 'feedbackList') return await feedbackList(db, body, user);
     if (action === 'feedbackSend') return await feedbackSend(db, body, user, now);
 
-    if (user.role !== 'teacher') return fail(403, 'not_allowed');
+    if (user.role !== 'teacher' && user.role !== 'hod') return fail(403, 'not_allowed');
+    if (action === 'missed') return ok(await accounts.missed(db, user, collegeDate(now), now));
+    if (['accountList', 'resetPassword', 'teacherAdd', 'teacherClasses'].includes(action)) {
+      if (user.role !== 'hod') return fail(403, 'not_allowed');
+      if (action === 'accountList') return ok(await accounts.accountList(db, body));
+      if (action === 'resetPassword') return ok(await accounts.resetPassword(db, body, user.id));
+      if (action === 'teacherAdd') return ok(await accounts.teacherAdd(db, body, collegeDate(now)));
+      return ok(await accounts.teacherClasses(db, body, collegeDate(now)));
+    }
     if (action === 'feedbackInbox') return await feedbackInbox(db, body);
     if (action === 'classList') return await classList(db, body, now);
     if (action === 'saveAttendance') return await saveAttendance(db, body, user.id, now);

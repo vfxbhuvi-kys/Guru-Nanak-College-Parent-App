@@ -4,6 +4,7 @@ import { AlertsView } from './components/AlertsView';
 import { ArrearsCard } from './components/ArrearsCard';
 import { AttendanceView } from './components/AttendanceView';
 import { CalendarView } from './components/CalendarView';
+import { ChangePassword } from './components/ChangePassword';
 import { CgpaSummaryCard } from './components/CgpaSummaryCard';
 import { DynamicIsland } from './components/DynamicIsland';
 import { EventsView } from './components/EventsView';
@@ -42,6 +43,7 @@ export function App() {
     () => typeof navigator !== 'undefined' && !navigator.onLine
   );
   const [menuOpen, setMenuOpen] = useState(false);
+  const [changing, setChanging] = useState(false);
   const [islandExpanded, setIslandExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [toastMsg, setToastMsg] = useState('');
@@ -86,6 +88,7 @@ export function App() {
     setSession(null);
     setCache(null);
     setMenuOpen(false);
+    setChanging(false);
     setActiveTab('home');
   }
 
@@ -96,7 +99,7 @@ export function App() {
   // Reload the student's record on sign-in, on reconnect, and on each return to Home.
   const onHome = activeTab === 'home';
   useEffect(() => {
-    if (!isStudent || isOffline) return;
+    if (!isStudent || session?.user.mustChange || isOffline) return;
     let cancelled = false;
     setLoadFailed(false);
     api
@@ -114,7 +117,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [isStudent, session?.token, isOffline, onHome]);
+  }, [isStudent, session?.token, session?.user.mustChange, isOffline, onHome]);
 
   function showToast(msg: string) {
     setToastMsg(msg);
@@ -147,6 +150,15 @@ export function App() {
   function handleNavigate(tab: TabId) {
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handlePasswordChanged() {
+    if (!session) return;
+    const next = { ...session, user: { ...session.user, mustChange: false } };
+    storage.setSession(next);
+    setSession(next);
+    setChanging(false);
+    showToast(APP_TEXT[lang].saved);
   }
 
   const noop = () => {};
@@ -276,6 +288,10 @@ export function App() {
           user={session.user}
           onChangeLang={setLang}
           onSignOut={handleSignOut}
+          onChangePassword={() => {
+            setChanging(true);
+            setMenuOpen(false);
+          }}
           onClose={() => setMenuOpen(false)}
         />
       )}
@@ -285,8 +301,20 @@ export function App() {
           <VisitFeedbackView lang={lang} />
         ) : !session ? (
           <LoginView lang={lang} onSignedIn={handleSignedIn} />
-        ) : session.user.role === 'teacher' ? (
-          <TeacherHome lang={lang} onNotify={showToast} />
+        ) : session.user.mustChange || changing ? (
+          <>
+            {!session.user.mustChange && (
+              <div className="subpage-bar">
+                <button type="button" className="back-pill-btn" onClick={() => setChanging(false)}>
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  {APP_TEXT[lang].back}
+                </button>
+              </div>
+            )}
+            <ChangePassword lang={lang} forced={!!session.user.mustChange} onDone={handlePasswordChanged} />
+          </>
+        ) : session.user.role === 'teacher' || session.user.role === 'hod' ? (
+          <TeacherHome lang={lang} isHod={session.user.role === 'hod'} onNotify={showToast} />
         ) : session.user.role === 'vp' ? (
           <VicePrincipalHome lang={lang} />
         ) : (

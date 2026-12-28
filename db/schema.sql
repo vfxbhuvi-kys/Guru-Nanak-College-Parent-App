@@ -112,9 +112,7 @@ CREATE TABLE IF NOT EXISTS notices (
 
 CREATE UNIQUE INDEX IF NOT EXISTS notices_one_holiday ON notices (day) WHERE kind = 'holiday';
 
--- The vice principal reads visit feedback. These two checks are replaced so an existing database accepts the role.
-ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
-ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('teacher', 'student', 'vp'));
+-- This check is replaced so an existing database accepts staff without a class.
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_check;
 ALTER TABLE users ADD CONSTRAINT users_check
   CHECK (role <> 'student' OR (class_year IS NOT NULL AND section IS NOT NULL AND roll_no IS NOT NULL));
@@ -134,3 +132,16 @@ CREATE TABLE IF NOT EXISTS visit_feedback (
 );
 
 CREATE INDEX IF NOT EXISTS visit_feedback_at ON visit_feedback (created_at);
+
+-- The HOD (admin) role, forced password changes, and each class's responsible teacher.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('teacher', 'student', 'vp', 'hod'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change boolean NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS teacher_classes (
+  class_year int NOT NULL CHECK (class_year BETWEEN 1 AND 3),
+  section    text NOT NULL CHECK (section IN ('A', 'B', 'C')),
+  teacher_id int NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  since      date NOT NULL,
+  PRIMARY KEY (class_year, section)
+);

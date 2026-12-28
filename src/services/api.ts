@@ -2,9 +2,28 @@ import type { EventType, LocalizedText, ParentPortalDataset } from '../types';
 
 export interface AccountUser {
   username: string;
-  role: 'teacher' | 'student' | 'vp';
+  role: 'teacher' | 'student' | 'vp' | 'hod';
   name: LocalizedText;
+  /** A first or reset password: nothing opens until it is replaced. */
+  mustChange?: boolean;
 }
+
+export interface ClassRef {
+  year: number;
+  section: string;
+}
+
+export interface Account {
+  id: number;
+  username: string;
+  role: AccountUser['role'];
+  name: string;
+  year: number | null;
+  section: string | null;
+  classes: ClassRef[];
+}
+
+export type Missed = ClassRef & { date: string; periods: number[]; teacher: string };
 
 export type Dept = 'office' | 'exam' | 'accounts' | 'library' | 'department' | 'principal' | 'other';
 export type Rating = 'good' | 'okay' | 'bad';
@@ -137,6 +156,13 @@ export const api = {
   login: (username: string, password: string) =>
     post<{ token: string; user: AccountUser }>('login', { username, password }),
   logout: () => post('logout'),
+  changePassword: (oldPassword: string, newPassword: string) => post('changePassword', { oldPassword, newPassword }),
+  accountList: (query: string) => post<{ accounts: Account[] }>('accountList', { query }),
+  resetPassword: (userId: number, password: string) => post('resetPassword', { userId, password }),
+  teacherAdd: (input: { username: string; name: string; password: string; classes: ClassRef[] }) =>
+    post('teacherAdd', input),
+  teacherClasses: (userId: number, classes: ClassRef[]) => post('teacherClasses', { userId, classes }),
+  missed: () => post<{ missed: Missed[] }>('missed'),
   visitSubmit: (input: VisitInput) => post('visitSubmit', input),
   visitList: (from: string, to: string) => post<VisitSummary>('visitList', { from, to }),
   portal: () => post<ParentPortalDataset>('portal'),

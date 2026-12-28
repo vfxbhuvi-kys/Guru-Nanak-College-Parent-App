@@ -24,7 +24,7 @@ const SUBJECTS: Array<[number, string, string, number]> = [
 ];
 
 /** Password hashes are `scrypt$hex$hex`, and every other value here is a constant. */
-export function seedStatements(teacherHash: string, studentHash: string, vpHash?: string): string[] {
+export function seedStatements(teacherHash: string, studentHash: string, vpHash?: string, hodHash?: string): string[] {
   const subjects = SUBJECTS.map(([year, en, ta, credits], i) => {
     const position = i % 5;
     return `('BCA${year}0${position + 1}',${year},${position},'${en}','${ta}',${credits})`;
@@ -37,8 +37,16 @@ export function seedStatements(teacherHash: string, studentHash: string, vpHash?
      VALUES ('viceprincipal','${vpHash}','vp','Vice Principal','துணை முதல்வர்') ON CONFLICT (username) DO NOTHING`,
       ]
     : [];
+  // The HOD's first password is known, so it must be changed at the first sign-in.
+  const hod = hodHash
+    ? [
+        `INSERT INTO users (username,password_hash,role,name_en,name_ta,must_change)
+     VALUES ('admin','${hodHash}','hod','HOD','துறைத் தலைவர்',true) ON CONFLICT (username) DO NOTHING`,
+      ]
+    : [];
   return [
     ...principal,
+    ...hod,
     `INSERT INTO users (username,password_hash,role,name_en,name_ta)
      VALUES ('teacher','${teacherHash}','teacher','Mrs. Kavitha','திருமதி கவிதா') ON CONFLICT (username) DO NOTHING`,
     `INSERT INTO subjects (code,class_year,position,en,ta,credits) VALUES ${subjects.join(',')} ON CONFLICT DO NOTHING`,
@@ -62,7 +70,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const db = new pg.Pool({ connectionString: DATABASE_URL });
   await db.query(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
   const vpHash = VP_PASSWORD ? hashPassword(VP_PASSWORD) : undefined;
-  for (const sql of seedStatements(hashPassword(TEACHER_PASSWORD), hashPassword(STUDENT_PASSWORD), vpHash)) {
+  for (const sql of seedStatements(hashPassword(TEACHER_PASSWORD), hashPassword(STUDENT_PASSWORD), vpHash, hashPassword('1234'))) {
     await db.query(sql);
   }
   await db.end();

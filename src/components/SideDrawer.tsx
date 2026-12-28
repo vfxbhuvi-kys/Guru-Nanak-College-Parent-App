@@ -9,10 +9,11 @@ interface SideDrawerProps {
   user: AccountUser;
   onChangeLang: (lang: Lang) => void;
   onSignOut: () => void;
+  onChangePassword: () => void;
   onClose: () => void;
 }
 
-export function SideDrawer({ lang, user, onChangeLang, onSignOut, onClose }: SideDrawerProps) {
+export function SideDrawer({ lang, user, onChangeLang, onSignOut, onChangePassword, onClose }: SideDrawerProps) {
   const t = APP_TEXT[lang];
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -56,6 +57,10 @@ export function SideDrawer({ lang, user, onChangeLang, onSignOut, onClose }: Sid
             {label}
           </button>
         ))}
+
+        <button type="button" className="drawer-item" onClick={onChangePassword}>
+          {t.changePassword}
+        </button>
 
         <button type="button" className="drawer-item drawer-signout" onClick={onSignOut}>
           <LogOut size={17} aria-hidden="true" />

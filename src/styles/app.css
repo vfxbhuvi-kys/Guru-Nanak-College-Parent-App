@@ -2947,3 +2947,5 @@ textarea {
   body[data-print='poster'] .poster { margin: 0; }
   .score-bar i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+.missed { display: grid; gap: 8px; justify-items: start; margin-bottom: 12px; }
+.missed .note-box-btn { text-align: left; min-height: 36px; }
