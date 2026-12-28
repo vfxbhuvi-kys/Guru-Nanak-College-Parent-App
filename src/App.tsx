@@ -313,7 +313,7 @@ export function App() {
             <ChangePassword lang={lang} forced={!!session.user.mustChange} onDone={handlePasswordChanged} />
           </>
         ) : session.user.role === 'teacher' || session.user.role === 'hod' ? (
-          <TeacherHome lang={lang} isHod={session.user.role === 'hod'} onNotify={showToast} />
+          <TeacherHome lang={lang} name={session.user.name} isHod={session.user.role === 'hod'} onNotify={showToast} />
         ) : (
           renderStudent()
         )}

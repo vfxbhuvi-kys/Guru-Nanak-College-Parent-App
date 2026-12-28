@@ -2949,3 +2949,5 @@ textarea {
 }
 .missed { display: grid; gap: 8px; justify-items: start; margin-bottom: 12px; }
 .missed .note-box-btn { text-align: left; min-height: 36px; }
+.field-grid.class-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.field-grid.class-pick button { margin: 0; }
