@@ -144,7 +144,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Other same-origin static files (icons, manifest): stale-while-revalidate.
+  // Web app manifest: network-first so Android Chrome/WebAPK always sees display/icon changes.
+  if (reqUrl.pathname === '/manifest.webmanifest') {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Other same-origin static files (icons): stale-while-revalidate.
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
       cache.match(request).then((cached) => {
