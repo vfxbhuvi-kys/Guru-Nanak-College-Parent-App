@@ -3049,7 +3049,7 @@ main {
   text-align: left;
 }
 
-@media (display-mode: standalone) {
+@media (display-mode: fullscreen), (display-mode: standalone) {
   body {
     overscroll-behavior-y: contain;
   }

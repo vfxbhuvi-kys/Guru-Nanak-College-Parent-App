@@ -14,6 +14,7 @@ interface StandaloneNavigator extends Navigator {
 export function isStandaloneMode(): boolean {
   if (typeof window === 'undefined') return false;
   return (
+    window.matchMedia('(display-mode: fullscreen)').matches ||
     window.matchMedia('(display-mode: standalone)').matches ||
     (window.navigator as StandaloneNavigator).standalone === true
   );
@@ -135,7 +136,10 @@ export function usePwaInstall(): PwaInstallState {
   const [installed, setInstalled] = useState<boolean>(() => isStandaloneMode());
 
   useEffect(() => {
-    const media = window.matchMedia('(display-mode: standalone)');
+    const mediaQueries = [
+      window.matchMedia('(display-mode: fullscreen)'),
+      window.matchMedia('(display-mode: standalone)'),
+    ];
     const onDisplayChange = (e: MediaQueryListEvent) => {
       if (e.matches) {
         setInstalled(true);
@@ -151,11 +155,11 @@ export function usePwaInstall(): PwaInstallState {
       setDeferredPrompt(null);
     };
 
-    media.addEventListener('change', onDisplayChange);
+    mediaQueries.forEach((mq) => mq.addEventListener('change', onDisplayChange));
     window.addEventListener('beforeinstallprompt', onBeforeInstall);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
-      media.removeEventListener('change', onDisplayChange);
+      mediaQueries.forEach((mq) => mq.removeEventListener('change', onDisplayChange));
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
       window.removeEventListener('appinstalled', onInstalled);
     };
