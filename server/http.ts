@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import pg from 'pg';
 import { handle } from './handler.js';
+import { webPushFromEnv } from './push.js';
 
 let pool: pg.Pool | undefined;
 
@@ -33,7 +34,7 @@ export async function serve(req: IncomingMessage, res: ServerResponse): Promise<
     }
     const action = new URL(req.url ?? '/', 'http://localhost').searchParams.get('action') ?? '';
     const token = (req.headers.authorization ?? '').replace(/^Bearer /, '');
-    const result = await handle(pool, action, await readBody(req), token);
+    const result = await handle(pool, action, await readBody(req), token, new Date(), webPushFromEnv());
     send(result.status, result.body);
   } catch (error) {
     if (error instanceof SyntaxError) return send(400, { error: 'bad_json' });

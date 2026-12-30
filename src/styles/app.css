@@ -3058,3 +3058,6 @@ main {
 @media print {
   .pwa-update-banner, .pwa-install-btn, .pwa-ios-hint { display: none !important; }
 }
+
+.notify-ask { display: flex; flex-direction: column; gap: 8px; }
+.notify-ask div { display: flex; gap: 8px; }

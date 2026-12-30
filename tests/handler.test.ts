@@ -17,7 +17,7 @@ let teacher = '';
 let student = '';
 
 before(async () => {
-  await db.query('DROP TABLE IF EXISTS teacher_classes, visit_feedback, notices, exams, alerts, arrears, feedback, marks, attendance, subjects, sessions, users CASCADE');
+  await db.query('DROP TABLE IF EXISTS push_subscriptions, teacher_classes, visit_feedback, notices, exams, alerts, arrears, feedback, marks, attendance, subjects, sessions, users CASCADE');
   await db.query(readFileSync('db/schema.sql', 'utf8'));
   for (const sql of seedStatements(hashPassword('teach-pass'), hashPassword('stud-pass'), hashPassword('1234'))) await db.query(sql);
   teacher = (await login('teacher', 'teach-pass')).body.token;

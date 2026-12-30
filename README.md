@@ -36,6 +36,7 @@ Classes are BCA 1st, 2nd and 3rd year, each with sections A, B and C. A day has 
 | Database | Neon (PostgreSQL), through the `pg` library |
 | Sign-in | Username and password, hashed with scrypt, and session tokens |
 | Offline and install | Service worker and web app manifest (PWA) |
+| Notifications | Web Push, with the `web-push` library and the service worker |
 | Tests | Node test runner, run with `tsx` |
 | Hosting | Vercel, which deploys every push to `main` |
 
@@ -64,6 +65,16 @@ flowchart LR
 |---|---|---|---|---|---|
 | Starts | 9:00 | 10:00 | 11:15 | 12:15 | 2:00 |
 
+**Notifications.** A user turns them on for a phone or laptop, from the Home banner or the side menu. They arrive even when the app is closed.
+
+| When | Who is told |
+|---|---|
+| A student is newly marked absent | That student |
+| A teacher sends feedback | That student |
+| A parent sends feedback | The class's teacher, or all staff if the class has none |
+
+The message text is not shown in the notification, because a locked phone can show it to anyone. Signing out stops notifications for that device. On iPhone and iPad (iOS 16.4 or newer) the app must first be added to the Home Screen.
+
 **Marks.** Internal (50), model (100), unit test (50) and semester (100). Enter them for one student, or for one subject across the whole class. For a whole class you can also download a CSV file, fill it in and upload it.
 
 **Reports.** Attendance for any dates, with students below 75% listed, as an Excel (CSV) file or PDF. Students below 75% also see a warning in the app.
@@ -82,6 +93,8 @@ flowchart LR
 │   ├── college.ts           Class marks, report, exams, notices
 │   ├── accounts.ts          Passwords, teacher accounts, missed attendance
 │   ├── visit.ts             Visit feedback
+│   ├── push.ts              Notification devices and sending
+│   ├── notices.ts           Who is notified, and the words
 │   ├── dataset.ts           Builds everything a student sees
 │   ├── auth.ts              Password hashing and session tokens
 │   ├── check.ts             Checks the values sent in
@@ -128,6 +141,7 @@ Each screen is described in [src/README.md](src/README.md).
 | `exams` | Exam timetable |
 | `notices` | Holidays, exams, PTM, sports and events |
 | `visit_feedback` | Replies from the visit form |
+| `push_subscriptions` | Devices that have notifications on |
 
 ## Run it on your computer
 
@@ -181,7 +195,15 @@ DATABASE_URL='...' STUDENT_PASSWORD='...' npm run db:import -- path/to/students.
 
 Students already there are skipped. Never put the CSV file in this repository.
 
-**3. Deploy.** In Vercel, add `DATABASE_URL` (the Neon pooled connection string) under Settings → Environment Variables. After that, each push to `main` updates the live app.
+**3. Deploy.** In Vercel, add these under Settings → Environment Variables. After that, each push to `main` updates the live app.
+
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | The Neon pooled connection string |
+| `VAPID_PUBLIC_KEY` | Public key for notifications |
+| `VAPID_PRIVATE_KEY` | Private key for notifications. Keep it secret |
+
+Make the two keys once with `npx web-push generate-vapid-keys`. Changing them later means every user has to turn notifications on again. Without them the app works, but sends no notifications.
 
 After a change to `db/schema.sql`, run step 1 on the database **before** pushing.
 

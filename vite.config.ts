@@ -73,7 +73,10 @@ function pwaPrecache(): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  process.env.DATABASE_URL ??= loadEnv(mode, process.cwd(), '').DATABASE_URL;
+  const env = loadEnv(mode, process.cwd(), '');
+  for (const name of ['DATABASE_URL', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY']) {
+    if (env[name]) process.env[name] ??= env[name];
+  }
   return {
     plugins: [react(), devApi(), pwaPrecache()],
     server: {

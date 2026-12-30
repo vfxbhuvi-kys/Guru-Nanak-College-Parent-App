@@ -82,6 +82,8 @@ The home screen is a grid of tiles. Each tile opens one page.
 | `data/collegeData.ts` | College name, period times, fixed holidays and contacts |
 | `utils/attendance.ts` | Attendance percentage and the status of each day |
 | `utils/date.ts` | Today's date in India |
+| `utils/push.ts` | Turns this device's notifications on and off |
+| `utils/pwa.ts` | Installing the app and updating it |
 | `utils/storage.ts` | What is kept on the phone: language, theme, sign-in and last student data |
 | `utils/csv.ts` | Makes the Excel (CSV) download |
 | `utils/marksCsv.ts` | Reads an uploaded marks file |
@@ -105,6 +107,8 @@ For the whole day, a student whose periods differ is shown without a colour and 
 **Entering marks.** Choose **Marks**, the class, then a subject or a student. Type the marks and press **Save**. An empty box means the exam is not marked yet.
 
 **Student view.** After sign-in, `App.tsx` loads the student's data once and reloads it on each return to Home. The last copy stays on the phone, so it can still be read without internet.
+
+**Notifications.** `utils/push.ts` asks the browser for permission and gives the server this device's address. `public/sw.js` (the service worker) shows each notification, and a tap opens Attendance or Feedback.
 
 ## When you change something
 

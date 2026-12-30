@@ -145,3 +145,12 @@ CREATE TABLE IF NOT EXISTS teacher_classes (
   since      date NOT NULL,
   PRIMARY KEY (class_year, section)
 );
+
+-- A device that asked for notifications. It goes when its sign-in does.
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint   text PRIMARY KEY,
+  token_hash text NOT NULL REFERENCES sessions (token_hash) ON DELETE CASCADE,
+  p256dh     text NOT NULL,
+  auth       text NOT NULL,
+  lang       text NOT NULL CHECK (lang IN ('en', 'ta'))
+);

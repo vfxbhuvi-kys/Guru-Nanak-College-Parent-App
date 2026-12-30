@@ -58,6 +58,41 @@ self.addEventListener('message', (event) => {
   }
 });
 
+// Notifications, which arrive whether or not the app is open.
+self.addEventListener('push', (event) => {
+  let note = {};
+  try {
+    note = event.data.json();
+  } catch {
+    // A message that cannot be read still shows the college name.
+  }
+  event.waitUntil(
+    self.registration.showNotification(note.title || 'Guru Nanak College', {
+      body: note.body || '',
+      icon: '/logo-192.png',
+      tag: note.tag,
+      renotify: Boolean(note.tag),
+      data: { open: note.open },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const open = event.notification.data && event.notification.data.open;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      // Reuse the open app; the visit form is not the app.
+      const app = windows.find((w) => !new URL(w.url).searchParams.has('visit'));
+      if (app) {
+        app.postMessage({ type: 'OPEN', open });
+        return app.focus();
+      }
+      return self.clients.openWindow(open ? `/?open=${open}` : '/');
+    })
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;

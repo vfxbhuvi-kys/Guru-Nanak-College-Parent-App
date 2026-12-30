@@ -1,8 +1,9 @@
-import { Download, LogOut, X } from 'lucide-react';
+import { Bell, Download, LogOut, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { APP_TEXT } from '../data/appText';
 import type { AccountUser } from '../services/api';
 import type { Lang } from '../types';
+import type { PushState } from '../utils/push';
 
 interface SideDrawerProps {
   lang: Lang;
@@ -10,6 +11,8 @@ interface SideDrawerProps {
   canInstall: boolean;
   isIosHint: boolean;
   onInstall: () => void;
+  push: PushState;
+  onTogglePush: () => void;
   onChangeLang: (lang: Lang) => void;
   onSignOut: () => void;
   onChangePassword: () => void;
@@ -22,6 +25,8 @@ export function SideDrawer({
   canInstall,
   isIosHint,
   onInstall,
+  push,
+  onTogglePush,
   onChangeLang,
   onSignOut,
   onChangePassword,
@@ -70,6 +75,23 @@ export function SideDrawer({
             {label}
           </button>
         ))}
+
+        {push !== 'unsupported' && (
+          <>
+            <h2 style={{ fontSize: 13, margin: '16px 0 8px' }} className="muted">{t.notifications}</h2>
+            {push === 'on' || push === 'off' ? (
+              <button type="button" className="drawer-item" onClick={onTogglePush}>
+                <Bell size={17} aria-hidden="true" />
+                {push === 'on' ? t.turnOff : t.turnOn}
+              </button>
+            ) : null}
+            {push !== 'off' && (
+              <p className="muted" style={{ fontSize: 12, margin: '0 2px 12px' }}>
+                {push === 'on' ? t.notifyOn : push === 'blocked' ? t.notifyBlocked : t.notifyInstall}
+              </p>
+            )}
+          </>
+        )}
 
         <button type="button" className="drawer-item" onClick={onChangePassword}>
           {t.changePassword}

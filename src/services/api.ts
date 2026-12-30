@@ -166,6 +166,10 @@ export const api = {
   visitSubmit: (input: VisitInput) => post('visitSubmit', input),
   visitList: (from: string, to: string) => post<VisitSummary>('visitList', { from, to }),
   portal: () => post<ParentPortalDataset>('portal'),
+  pushKey: () => post<{ key: string | null }>('pushKey'),
+  pushSubscribe: (subscription: PushSubscriptionJSON, lang: string) =>
+    post('pushSubscribe', { ...subscription, lang }),
+  pushUnsubscribe: (endpoint: string) => post('pushUnsubscribe', { endpoint }),
   classList: (year: number, section: string, date?: string) =>
     post<{ students: ClassStudent[] }>('classList', { year, section, date }),
   saveAttendance: (input: {

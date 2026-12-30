@@ -24,10 +24,13 @@ import { TRANSLATIONS } from './data/translations';
 import { api, setAuthToken, setSignedOutHandler } from './services/api';
 import type { Lang, TabId, ThemeMode } from './types';
 import { registerServiceWorker, syncThemeColor, usePwaInstall } from './utils/pwa';
+import { disablePush, enablePush, forgetPush, pushState, syncPush, type PushState } from './utils/push';
 import { buildSnapshot, storage, type Session, type StudentCache } from './utils/storage';
 
 /** `/?visit` opens a form for anyone, whether or not this phone is signed in. */
 const isVisitForm = new URLSearchParams(window.location.search).has('visit');
+
+const tabFor = (open: unknown): TabId => (open === 'att' || open === 'feedback' ? open : 'home');
 
 export function App() {
   const [lang, setLang] = useState<Lang>(() => storage.getLang());
@@ -45,7 +48,12 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [changing, setChanging] = useState(false);
   const [islandExpanded, setIslandExpanded] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabId>('home');
+  // A tapped notification opens the app on its screen.
+  const [activeTab, setActiveTab] = useState<TabId>(() => tabFor(new URLSearchParams(window.location.search).get('open')));
+  /** Bumped by a tapped notification, so what it is about is fetched again. */
+  const [refresh, setRefresh] = useState(0);
+  const [push, setPush] = useState<PushState>('unsupported');
+  const [askLater, setAskLater] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
   const [swUpdate, setSwUpdate] = useState<(() => void) | null>(null);
@@ -122,7 +130,38 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [isStudent, session?.token, session?.user.mustChange, isOffline, onHome]);
+  }, [isStudent, session?.token, session?.user.mustChange, isOffline, onHome, refresh]);
+
+  // Each sign-in and language change registers this phone again.
+  const canNotify = !!session && !session.user.mustChange && !isVisitForm;
+  useEffect(() => {
+    if (!canNotify || isOffline) return;
+    syncPush(lang)
+      .catch(() => undefined)
+      .then(pushState)
+      .then(setPush)
+      .catch(() => undefined);
+  }, [canNotify, session?.token, lang, isOffline]);
+
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type !== 'OPEN') return;
+      setActiveTab(tabFor(event.data.open));
+      setRefresh((n) => n + 1);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, []);
+
+  async function togglePush() {
+    try {
+      await (push === 'on' ? disablePush() : enablePush(lang));
+    } catch {
+      showToast(APP_TEXT[lang].notifyFailed);
+    }
+    setPush(await pushState());
+  }
 
   function showToast(msg: string) {
     setToastMsg(msg);
@@ -148,6 +187,7 @@ export function App() {
   }
 
   function handleSignOut() {
+    forgetPush().catch(() => undefined);
     api.logout().catch(() => undefined);
     clearAccount();
   }
@@ -250,6 +290,7 @@ export function App() {
         )}
         {activeTab === 'feedback' && (
           <FeedbackView
+            key={refresh}
             lang={lang}
             portalData={portalData}
             alerts={alerts}
@@ -297,6 +338,8 @@ export function App() {
             pwa.promptInstall().catch(() => undefined);
             setMenuOpen(false);
           }}
+          push={push}
+          onTogglePush={togglePush}
           onChangeLang={setLang}
           onSignOut={handleSignOut}
           onChangePassword={() => {
@@ -318,6 +361,19 @@ export function App() {
       )}
 
       <main className={tamClass}>
+        {canNotify && push === 'off' && !askLater && activeTab === 'home' && !changing && (
+          <div className="note-box info notify-ask">
+            <span>{APP_TEXT[lang].notifyAsk}</span>
+            <div>
+              <button type="button" className="note-box-btn" onClick={togglePush}>
+                {APP_TEXT[lang].turnOn}
+              </button>
+              <button type="button" className="note-box-btn" onClick={() => setAskLater(true)}>
+                {APP_TEXT[lang].notNow}
+              </button>
+            </div>
+          </div>
+        )}
         {isVisitForm ? (
           <VisitFeedbackView lang={lang} />
         ) : !session ? (

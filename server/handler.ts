@@ -5,6 +5,8 @@ import { BadRequest, check, parseClass, parseDate } from './check.js';
 import * as college from './college.js';
 import { buildDataset, CATEGORIES } from './dataset.js';
 import type { Db } from './db.js';
+import { notifyAbsent, notifyFeedback } from './notices.js';
+import { pushSubscribe, pushUnsubscribe, type Push } from './push.js';
 import { visitList, visitSubmit } from './visit.js';
 
 export interface Result {
@@ -112,7 +114,7 @@ async function classList(db: Db, body: any, now: Date): Promise<Result> {
   });
 }
 
-async function saveAttendance(db: Db, body: any, teacherId: number, now: Date): Promise<Result> {
+async function saveAttendance(db: Db, body: any, teacherId: number, now: Date, push?: Push): Promise<Result> {
   const { year, section } = parseClass(body);
   const day = await parseDay(db, body?.date, now);
   const periods: unknown = body?.periods;
@@ -135,6 +137,22 @@ async function saveAttendance(db: Db, body: any, teacherId: number, now: Date): 
   );
   check(members.rows.length === ids.length, 'not_in_class');
 
+  // Noted before saving, so saving the same absence again stays quiet.
+  const known = (
+    await db.query(
+      'SELECT student_id, period FROM attendance WHERE day = $1 AND student_id = ANY($2) AND NOT present',
+      [day, ids]
+    )
+  ).rows;
+  const newlyAbsent = new Map<number, number[]>();
+  for (const e of entries) {
+    if (e.present) continue;
+    const fresh = (periods as number[]).filter(
+      (p) => !known.some((k) => k.student_id === e.studentId && k.period === p)
+    );
+    if (fresh.length) newlyAbsent.set(e.studentId, fresh);
+  }
+
   // One statement, so a save is all or nothing.
   await db.query(
     `INSERT INTO attendance (student_id, day, period, present, marked_by)
@@ -144,6 +162,7 @@ async function saveAttendance(db: Db, body: any, teacherId: number, now: Date): 
      ON CONFLICT (student_id, day, period) DO UPDATE SET present = excluded.present, marked_by = excluded.marked_by`,
     [day, teacherId, ids, entries.map((e: any) => e.present), periods]
   );
+  await notifyAbsent(db, push, day, newlyAbsent, now);
   return ok();
 }
 
@@ -233,7 +252,7 @@ async function feedbackList(db: Db, body: any, user: any): Promise<Result> {
   });
 }
 
-async function feedbackSend(db: Db, body: any, user: any, now: Date): Promise<Result> {
+async function feedbackSend(db: Db, body: any, user: any, now: Date, push?: Push): Promise<Result> {
   const student = await threadOf(db, body, user);
   const text = typeof body?.text === 'string' ? body.text.trim() : '';
   check(text.length > 0 && text.length <= MAX_MESSAGE, 'bad_message');
@@ -249,6 +268,7 @@ async function feedbackSend(db: Db, body: any, user: any, now: Date): Promise<Re
     'INSERT INTO feedback (student_id, author_id, subject_code, body, created_at) VALUES ($1, $2, $3, $4, $5)',
     [student.id, user.id, subject, text, now]
   );
+  await notifyFeedback(db, push, user, student, now);
   return ok();
 }
 
@@ -287,7 +307,8 @@ export async function handle(
   action: string,
   body: unknown,
   token: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  push?: Push
 ): Promise<Result> {
   try {
     if (action === 'login') return await login(db, body, now);
@@ -310,6 +331,9 @@ export async function handle(
     if (action === 'changePassword') return ok(await accounts.changePassword(db, body, user, token));
     // A known or temporary password opens nothing until it is replaced.
     if (user.must_change) return fail(403, 'change_password');
+    if (action === 'pushKey') return ok({ key: push?.publicKey ?? null });
+    if (action === 'pushSubscribe') return ok(await pushSubscribe(db, body, tokenHash(token)));
+    if (action === 'pushUnsubscribe') return ok(await pushUnsubscribe(db, body, user.id));
     if (action === 'portal') {
       if (user.role !== 'student') return fail(403, 'not_allowed');
       return ok(await buildDataset(db, user.id, collegeDate(now)));
@@ -320,7 +344,7 @@ export async function handle(
       return await alertsRead(db, body, user.id);
     }
     if (action === 'feedbackList') return await feedbackList(db, body, user);
-    if (action === 'feedbackSend') return await feedbackSend(db, body, user, now);
+    if (action === 'feedbackSend') return await feedbackSend(db, body, user, now, push);
 
     if (user.role !== 'teacher' && user.role !== 'hod') return fail(403, 'not_allowed');
     if (action === 'visitList') {
@@ -337,7 +361,7 @@ export async function handle(
     }
     if (action === 'feedbackInbox') return await feedbackInbox(db, body);
     if (action === 'classList') return await classList(db, body, now);
-    if (action === 'saveAttendance') return await saveAttendance(db, body, user.id, now);
+    if (action === 'saveAttendance') return await saveAttendance(db, body, user.id, now, push);
     if (action === 'studentMarks') return await studentMarks(db, body);
     if (action === 'saveMarks') return await saveMarks(db, body);
     const today = collegeDate(now);
