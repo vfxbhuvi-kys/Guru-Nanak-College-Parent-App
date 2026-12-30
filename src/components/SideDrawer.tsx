@@ -1,4 +1,4 @@
-import { LogOut, X } from 'lucide-react';
+import { Download, LogOut, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { APP_TEXT } from '../data/appText';
 import type { AccountUser } from '../services/api';
@@ -7,13 +7,26 @@ import type { Lang } from '../types';
 interface SideDrawerProps {
   lang: Lang;
   user: AccountUser;
+  canInstall: boolean;
+  isIosHint: boolean;
+  onInstall: () => void;
   onChangeLang: (lang: Lang) => void;
   onSignOut: () => void;
   onChangePassword: () => void;
   onClose: () => void;
 }
 
-export function SideDrawer({ lang, user, onChangeLang, onSignOut, onChangePassword, onClose }: SideDrawerProps) {
+export function SideDrawer({
+  lang,
+  user,
+  canInstall,
+  isIosHint,
+  onInstall,
+  onChangeLang,
+  onSignOut,
+  onChangePassword,
+  onClose,
+}: SideDrawerProps) {
   const t = APP_TEXT[lang];
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -61,6 +74,17 @@ export function SideDrawer({ lang, user, onChangeLang, onSignOut, onChangePasswo
         <button type="button" className="drawer-item" onClick={onChangePassword}>
           {t.changePassword}
         </button>
+
+        {canInstall && (
+          <button type="button" className="drawer-item pwa-install-drawer" onClick={onInstall}>
+            <Download size={17} aria-hidden="true" />
+            {t.installApp}
+          </button>
+        )}
+
+        {isIosHint && (
+          <p className="pwa-ios-hint muted">{t.installIosHint}</p>
+        )}
 
         <button type="button" className="drawer-item drawer-signout" onClick={onSignOut}>
           <LogOut size={17} aria-hidden="true" />

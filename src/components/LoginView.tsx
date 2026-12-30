@@ -1,3 +1,4 @@
+import { Download, Share } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { APP_TEXT } from '../data/appText';
 import { api, ApiError, setAuthToken } from '../services/api';
@@ -6,10 +7,13 @@ import type { Session } from '../utils/storage';
 
 interface LoginViewProps {
   lang: Lang;
+  canInstall: boolean;
+  isIosHint: boolean;
+  onInstall: () => void;
   onSignedIn: (session: Session) => void;
 }
 
-export function LoginView({ lang, onSignedIn }: LoginViewProps) {
+export function LoginView({ lang, canInstall, isIosHint, onInstall, onSignedIn }: LoginViewProps) {
   const t = APP_TEXT[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
   const [role, setRole] = useState<'student' | 'teacher'>('student');
@@ -108,6 +112,20 @@ export function LoginView({ lang, onSignedIn }: LoginViewProps) {
           </form>
         </div>
       </div>
+
+      {canInstall && (
+        <button type="button" className="pwa-install-btn" onClick={onInstall}>
+          <Download size={16} aria-hidden="true" />
+          {t.installApp}
+        </button>
+      )}
+
+      {isIosHint && (
+        <div className="pwa-ios-hint pwa-ios-card" role="note">
+          <Share size={15} aria-hidden="true" />
+          <span>{t.installIosHint}</span>
+        </div>
+      )}
     </div>
   );
 }

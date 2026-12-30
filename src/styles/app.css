@@ -2945,3 +2945,116 @@ textarea {
 .missed .note-box-btn { text-align: left; min-height: 36px; }
 .field-grid.class-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .field-grid.class-pick button { margin: 0; }
+
+/* ---------- PWA install, update & safe-area support ---------- */
+header.app-header {
+  padding-top: calc(14px + env(safe-area-inset-top, 0px));
+  padding-left: calc(16px + env(safe-area-inset-left, 0px));
+  padding-right: calc(16px + env(safe-area-inset-right, 0px));
+}
+
+header.app-header.with-island {
+  padding-top: calc(52px + env(safe-area-inset-top, 0px));
+}
+
+main {
+  padding-left: calc(14px + env(safe-area-inset-left, 0px));
+  padding-right: calc(14px + env(safe-area-inset-right, 0px));
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+.drawer-body {
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  padding-left: calc(16px + env(safe-area-inset-left, 0px));
+}
+
+.pwa-update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--text);
+  color: var(--card);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pwa-update-banner button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pwa-install-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.12s ease;
+}
+
+.pwa-install-btn:hover {
+  background: var(--card-elev);
+}
+
+.pwa-install-btn:active {
+  transform: scale(0.98);
+}
+
+.pwa-install-drawer {
+  background: var(--card-elev);
+  border-color: var(--text);
+}
+
+.pwa-ios-hint {
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 4px 0 8px;
+}
+
+.pwa-ios-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--muted);
+  text-align: left;
+}
+
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: contain;
+  }
+}
+
+@media print {
+  .pwa-update-banner, .pwa-install-btn, .pwa-ios-hint { display: none !important; }
+}

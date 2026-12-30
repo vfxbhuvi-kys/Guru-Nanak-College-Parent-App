@@ -1,4 +1,4 @@
-import { ArrowLeft, WifiOff } from 'lucide-react';
+import { ArrowLeft, RefreshCw, WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AlertsView } from './components/AlertsView';
 import { ArrearsCard } from './components/ArrearsCard';
@@ -23,6 +23,7 @@ import { COLLEGE_DATA } from './data/collegeData';
 import { TRANSLATIONS } from './data/translations';
 import { api, setAuthToken, setSignedOutHandler } from './services/api';
 import type { Lang, TabId, ThemeMode } from './types';
+import { registerServiceWorker, syncThemeColor, usePwaInstall } from './utils/pwa';
 import { buildSnapshot, storage, type Session, type StudentCache } from './utils/storage';
 
 /** `/?visit` opens a form for anyone, whether or not this phone is signed in. */
@@ -47,7 +48,9 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('home');
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
+  const [swUpdate, setSwUpdate] = useState<(() => void) | null>(null);
   const toastTimer = useRef<number | null>(null);
+  const pwa = usePwaInstall();
 
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
@@ -67,8 +70,11 @@ export function App() {
     } else {
       document.documentElement.setAttribute('data-theme', theme);
     }
+    syncThemeColor(theme);
     storage.setTheme(theme);
   }, [theme]);
+
+  useEffect(() => registerServiceWorker((apply) => setSwUpdate(() => apply)), []);
 
   useEffect(() => {
     const onOnline = () => setIsOffline(false);
@@ -285,6 +291,12 @@ export function App() {
         <SideDrawer
           lang={lang}
           user={session.user}
+          canInstall={pwa.canInstall}
+          isIosHint={pwa.isIosHint}
+          onInstall={() => {
+            pwa.promptInstall().catch(() => undefined);
+            setMenuOpen(false);
+          }}
           onChangeLang={setLang}
           onSignOut={handleSignOut}
           onChangePassword={() => {
@@ -295,11 +307,29 @@ export function App() {
         />
       )}
 
+      {swUpdate && (
+        <div className={`pwa-update-banner ${tamClass}`} role="status">
+          <span>{APP_TEXT[lang].updateReady}</span>
+          <button type="button" onClick={swUpdate}>
+            <RefreshCw size={14} aria-hidden="true" />
+            {APP_TEXT[lang].reload}
+          </button>
+        </div>
+      )}
+
       <main className={tamClass}>
         {isVisitForm ? (
           <VisitFeedbackView lang={lang} />
         ) : !session ? (
-          <LoginView lang={lang} onSignedIn={handleSignedIn} />
+          <LoginView
+            lang={lang}
+            canInstall={pwa.canInstall}
+            isIosHint={pwa.isIosHint}
+            onInstall={() => {
+              pwa.promptInstall().catch(() => undefined);
+            }}
+            onSignedIn={handleSignedIn}
+          />
         ) : session.user.mustChange || changing ? (
           <>
             {!session.user.mustChange && (
