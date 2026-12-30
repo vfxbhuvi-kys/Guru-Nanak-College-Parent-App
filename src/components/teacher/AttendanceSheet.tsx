@@ -143,34 +143,32 @@ export function AttendanceSheet({ lang, year, section, dirty, onNotify, initialD
           >
             {t.allPresent}
           </button>
-          <div className="card" style={{ padding: '4px 14px' }}>
-            {students.map((s) => (
-              <div key={s.id} className="att-row">
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontWeight: 800 }}>{s.roll}. {s.name[lang]}</div>
-                  <div className="muted" style={{ fontSize: 12 }}>
-                    {s.reg}
-                    {choices[s.id] === null && ` · ${t.mixed}`}
-                    {s.overallPct !== null && s.overallPct < 75 && (
-                      <strong className="low"> · {s.overallPct}% {t.below75}</strong>
-                    )}
-                  </div>
-                </div>
-                <div className="pa-toggle" role="group" aria-label={s.name[lang]}>
-                  {([true, false] as const).map((present) => (
-                    <button
-                      key={String(present)}
-                      type="button"
-                      className={choices[s.id] === present ? (present ? 'p' : 'a') : ''}
-                      aria-pressed={choices[s.id] === present}
-                      onClick={() => choose({ ...choices, [s.id]: present })}
-                    >
-                      {present ? t.present : t.absent}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
+          <p className="muted" style={{ fontSize: 13, margin: '10px 2px' }}>{t.tapHint}</p>
+          <div className="att-list">
+            {students.map((s) => {
+              const choice = choices[s.id];
+              // Present -> absent -> present. A "differs by period" student becomes present first.
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`att-row ${choice === true ? 'p' : choice === false ? 'a' : ''}`}
+                  aria-pressed={choice === true}
+                  onClick={() => choose({ ...choices, [s.id]: choice !== true })}
+                >
+                  <span style={{ minWidth: 0 }}>
+                    <strong>{s.roll}. {s.name[lang]}</strong>
+                    <small>
+                      {s.reg}
+                      {s.overallPct !== null && s.overallPct < 75 && ` · ${s.overallPct}% ${t.below75}`}
+                    </small>
+                  </span>
+                  <span className="att-state">
+                    {choice === true ? t.present : choice === false ? t.absent : t.mixed}
+                  </span>
+                </button>
+              );
+            })}
           </div>
           <button type="button" className="btn save-bar" disabled={saving} onClick={save}>
             {saving ? t.saving : t.save}

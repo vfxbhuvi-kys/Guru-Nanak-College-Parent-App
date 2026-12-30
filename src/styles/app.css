@@ -2809,30 +2809,31 @@ textarea {
 .pick-row small { display: block; font-weight: 500; margin-top: 2px; }
 .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .field-grid input, .field-grid select { min-width: 0; width: 100%; box-sizing: border-box; }
+.att-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+/* One tap on a student switches between present (blue) and absent (red). */
 .att-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-}
-.att-row:last-child { border-bottom: none; }
-.pa-toggle { display: flex; gap: 6px; flex-shrink: 0; }
-.pa-toggle button {
-  min-height: 40px;
-  padding: 6px 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--card);
-  color: var(--muted);
+  color: var(--text);
   font: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  text-align: left;
   cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s;
 }
-.pa-toggle button.p { background: var(--okbg); border-color: var(--ok); color: var(--ok); }
-.pa-toggle button.a { background: var(--badbg); border-color: var(--bad); color: var(--bad); }
+.att-row.p { background: #1d5fd6; border-color: #1d5fd6; color: #fff; }
+.att-row.a { background: #c81e05; border-color: #c81e05; color: #fff; }
+.att-row strong { display: block; }
+.att-row small { display: block; font-size: 12px; opacity: 0.85; }
+.att-state { flex-shrink: 0; font-size: 13px; font-weight: 800; }
 .save-bar { position: sticky; bottom: 12px; margin-bottom: 12px; }
 .marks-edit-field input[aria-invalid='true'] { border-color: var(--bad); outline: 1px solid var(--bad); }
 .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
