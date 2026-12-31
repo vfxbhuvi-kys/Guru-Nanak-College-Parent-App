@@ -115,7 +115,8 @@ Icons, the logo, the install settings and the service worker (`sw.js`) are in `.
 1. Choose **Attendance**, then the year and section.
 2. Pick the date, and the whole day or one period.
 3. Everyone not yet recorded starts blue (present). Tap a student to turn them red (absent); tap again for blue.
-4. Press **Save**. Nothing is recorded before this.
+4. Press **Save**. A box lists only the students marked absent (`ConfirmAbsent.tsx`).
+5. Press **Save** in the box to record the attendance, or **Cancel** to go back and change it.
 
 For the whole day, a student whose periods differ is shown without a colour and is left as they are unless tapped.
 

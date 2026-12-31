@@ -4,6 +4,7 @@ import { COLLEGE_DATA } from '../../data/collegeData';
 import { api, ApiError, type ClassStudent } from '../../services/api';
 import type { Lang } from '../../types';
 import { collegeToday } from '../../utils/date';
+import { ConfirmAbsent } from './ConfirmAbsent';
 
 export interface SheetProps {
   lang: Lang;
@@ -37,6 +38,7 @@ export function AttendanceSheet({ lang, year, section, dirty, onNotify, initialD
   /** A holiday posted by a teacher, which only the server knows about. */
   const [noticeHoliday, setNoticeHoliday] = useState('');
   const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   const periods = period === 0 ? PERIODS : [period];
@@ -79,11 +81,13 @@ export function AttendanceSheet({ lang, year, section, dirty, onNotify, initialD
     dirty.current = true;
   };
 
+  // A student who differs by period is left as they are, so is not saved.
+  const entries = Object.entries(choices).flatMap(([id, present]) =>
+    present === null ? [] : [{ studentId: Number(id), present }]
+  );
+
   async function save() {
-    const entries = Object.entries(choices).flatMap(([id, present]) =>
-      present === null ? [] : [{ studentId: Number(id), present }]
-    );
-    if (!entries.length) return;
+    setConfirming(false);
     setSaving(true);
     try {
       await api.saveAttendance({ year, section, date, periods, entries });
@@ -170,9 +174,23 @@ export function AttendanceSheet({ lang, year, section, dirty, onNotify, initialD
               );
             })}
           </div>
-          <button type="button" className="btn save-bar" disabled={saving} onClick={save}>
+          <button
+            type="button"
+            className="btn save-bar"
+            disabled={saving || !entries.length}
+            onClick={() => setConfirming(true)}
+          >
             {saving ? t.saving : t.save}
           </button>
+          {confirming && (
+            <ConfirmAbsent
+              lang={lang}
+              when={`${date.split('-').reverse().join('-')} · ${period ? `P${period}` : t.wholeDay}`}
+              absent={students.filter((s) => choices[s.id] === false)}
+              onConfirm={save}
+              onCancel={() => setConfirming(false)}
+            />
+          )}
         </>
       )}
     </>

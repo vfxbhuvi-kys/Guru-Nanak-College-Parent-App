@@ -3064,3 +3064,20 @@ main {
 
 .hidden { display: none; }
 @media print { .print-only.card { display: block !important; } }
+
+/* Who is absent, checked before saving */
+.confirm {
+  width: min(92vw, 380px);
+  max-height: 80dvh;
+  padding: 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--text);
+}
+.confirm::backdrop { background: rgba(0, 0, 0, 0.45); }
+.confirm h2 { margin: 0 0 4px; font-size: 18px; }
+.confirm p { margin: 0 0 10px; font-size: 13px; }
+.confirm ul { max-height: 45dvh; overflow-y: auto; margin: 0 0 14px; padding: 0; list-style: none; }
+.confirm li { padding: 9px 0; border-bottom: 1px solid var(--line); font-weight: 700; color: var(--bad); }
+.confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
