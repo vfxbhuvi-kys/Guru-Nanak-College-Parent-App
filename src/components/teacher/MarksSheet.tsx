@@ -1,9 +1,9 @@
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { APP_TEXT } from '../../data/appText';
 import { TRANSLATIONS } from '../../data/translations';
 import { api, type ClassStudent } from '../../services/api';
-import { ClassMarks } from './ClassMarks';
+import { go } from '../../utils/router';
 import type { SheetProps } from './AttendanceSheet';
 
 export const FIELDS = [
@@ -18,15 +18,18 @@ type Draft = { code: string; en: string; ta: string; in: string; mo: string; un:
 export const valid = (value: string, max: number) =>
   value === '' || (/^\d+$/.test(value) && Number(value) <= max);
 
-function StudentMarks({ lang, year, section, dirty, onNotify }: SheetProps) {
+export function StudentMarks({
+  lang, year, section, dirty, onNotify, selectedId,
+}: SheetProps & { selectedId?: number }) {
   const t = APP_TEXT[lang];
   const labels = TRANSLATIONS[lang];
   const [students, setStudents] = useState<ClassStudent[] | null>(null);
-  const [selected, setSelected] = useState<ClassStudent | null>(null);
   const [draft, setDraft] = useState<Draft[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const selected = students?.find((s) => s.id === selectedId);
+  const path = `marks/${year}/${section}/students`;
 
   useEffect(() => {
     let cancelled = false;
@@ -66,7 +69,7 @@ function StudentMarks({ lang, year, section, dirty, onNotify }: SheetProps) {
     return () => {
       cancelled = true;
     };
-  }, [selected, attempt]);
+  }, [selected?.id, attempt]);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -102,13 +105,14 @@ function StudentMarks({ lang, year, section, dirty, onNotify }: SheetProps) {
     );
   }
 
+  if (!students) return <div className="empty">{t.loading}</div>;
+
   if (!selected) {
-    if (!students) return <div className="empty">{t.loading}</div>;
     return (
       <>
         <p className="muted" style={{ fontSize: 13 }}>{t.chooseStudent}</p>
         {students.map((s) => (
-          <button key={s.id} type="button" className="card pick-row" onClick={() => setSelected(s)}>
+          <button key={s.id} type="button" className="card pick-row" onClick={() => go(`${path}/${s.id}`)}>
             <span>
               {s.roll}. {s.name[lang]}
               <small className="muted">{s.reg}</small>
@@ -122,17 +126,6 @@ function StudentMarks({ lang, year, section, dirty, onNotify }: SheetProps) {
 
   return (
     <form onSubmit={save} noValidate>
-      <button
-        type="button"
-        className="back-pill-btn"
-        onClick={() => {
-          if (dirty.current && !window.confirm(t.discard)) return;
-          setSelected(null);
-        }}
-      >
-        <ArrowLeft size={16} aria-hidden="true" />
-        {t.back}
-      </button>
       <h2 style={{ margin: '12px 2px 4px' }}>{selected.name[lang]} · {selected.reg}</h2>
       <p className="muted" style={{ fontSize: 13, margin: '0 2px' }}>{t.marksHint}</p>
 
@@ -168,34 +161,5 @@ function StudentMarks({ lang, year, section, dirty, onNotify }: SheetProps) {
         </>
       )}
     </form>
-  );
-}
-
-export function MarksSheet(props: SheetProps) {
-  const t = APP_TEXT[props.lang];
-  const [mode, setMode] = useState<'bySubject' | 'byStudent'>('bySubject');
-
-  return (
-    <>
-      <div className="tabs" role="tablist">
-        {(['bySubject', 'byStudent'] as const).map((key) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={mode === key}
-            className={mode === key ? 'on' : ''}
-            onClick={() => {
-              if (props.dirty.current && !window.confirm(t.discard)) return;
-              props.dirty.current = false;
-              setMode(key);
-            }}
-          >
-            {t[key]}
-          </button>
-        ))}
-      </div>
-      {mode === 'bySubject' ? <ClassMarks {...props} /> : <StudentMarks {...props} />}
-    </>
   );
 }

@@ -38,52 +38,10 @@ export function EventsView({ lang, portalData }: EventsViewProps) {
   return (
     <div className="anim-stagger">
       <h1 className={tamClass} style={{ fontSize: 24, fontWeight: 800, margin: '0 0 12px' }}>
-        {t.tileExams}
+        {lang === 'ta' ? 'நிகழ்வுகள்' : 'Events'}
       </h1>
 
       <div className="card">
-        <h2 className={tamClass}>📝 {t.examTimetableTitle}</h2>
-
-        {portalData.examTimetable.length === 0 && (
-          <div className={`empty ${tamClass}`}>
-            {lang === 'ta' ? 'தேர்வு அட்டவணை இன்னும் வெளியிடப்படவில்லை.' : 'The exam timetable is not published yet.'}
-          </div>
-        )}
-        {portalData.examTimetable.map((ex) => {
-          const [monthStr, dayStr] = ex.d.split(' ');
-          return (
-            <div key={ex.id} className="ev exam-row">
-              <div className="date">
-                {monthStr}
-                <b>{dayStr}</b>
-              </div>
-              <div className={`t ${tamClass}`}>
-                <div className="row" style={{ gap: 6, marginBottom: 3 }}>
-                  <span style={{ fontWeight: 800 }}>
-                    {ex.code} · {pickText(ex.subject, lang)}
-                  </span>
-                </div>
-                <div className="muted" style={{ fontSize: 12 }}>
-                  {pickText(ex.session, lang)}
-                </div>
-                <div className="muted" style={{ fontSize: 12 }}>
-                  {pickText(ex.hall, lang)}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-
-        <div
-          className={`note-box info ${tamClass}`}
-          style={{ marginTop: 12, marginBottom: 0 }}
-        >
-          {t.examTimetableNote}
-        </div>
-      </div>
-
-      <div className="card">
-        <h2 className={tamClass}>📅 {t.eTitle}</h2>
         <div className="filter-row">
           {filters.map(([key, label]) => (
             <button

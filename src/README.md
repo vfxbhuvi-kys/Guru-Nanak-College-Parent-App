@@ -12,7 +12,20 @@ Screen (components/)  ->  services/api.ts  ->  /api/portal (server)  ->  Neon da
 
 The frontend never talks to the database. Every request goes through `services/api.ts`, and the server checks who is signed in before it answers.
 
-There is no router. `App.tsx` decides which screen to show from the signed-in user and the selected tab, so every screen has the same web address. The one exception is the visit form at `/?visit`.
+Every page has its own address after `#`, such as `#/attendance/1/A`, so the phone's Back button moves between pages. `utils/router.ts` keeps the address, and `App.tsx` and `TeacherHome.tsx` choose the screen for it. The visit form is separate, at `/?visit`.
+
+| Address | Page |
+|---|---|
+| `#/att`, `#/att/record` | Student attendance totals, and the daily record |
+| `#/exams`, `#/events` | Exam timetable, and events |
+| `#/feedback`, `#/feedback/write` | Messages, and writing one |
+| `#/attendance/1/A` | Teacher: a year, then a section (also `marks`, `report`, `feedback`) |
+| `#/marks/1/A/subject`, `#/marks/1/A/students` | Marks by subject, or by student |
+| `#/exams/1`, `#/exams/1/add` | Exams of a year, and adding one |
+| `#/notices`, `#/notices/add` | Notices, and adding one |
+| `#/missed` | Periods not saved |
+| `#/accounts`, `#/accounts/add`, `#/accounts/list` | HOD: teacher accounts and passwords |
+| `#/visits`, `#/visits/scores`, `#/visits/replies` | HOD: visit report |
 
 ## Pages
 
@@ -31,7 +44,8 @@ The home screen is a grid of tiles. Each tile opens one page.
 | Attendance | `components/AttendanceView.tsx` | Overall and subject-wise attendance |
 | CGPA | `components/CgpaSummaryCard.tsx` | SGPA and CGPA |
 | Arrears | `components/ArrearsCard.tsx` | Subjects still to be cleared |
-| Exams | `components/EventsView.tsx` | Exam timetable and upcoming events |
+| Exams | `components/ExamsView.tsx` | Exam timetable |
+| Events | `components/EventsView.tsx` | Upcoming holidays, meetings and events |
 | PTM | `components/PtmView.tsx` | The next parent-teacher meeting |
 | Calendar | `components/CalendarView.tsx` | Present, absent and holiday days |
 | Alerts | `components/AlertsView.tsx` | Warnings and notices for this student |
@@ -40,7 +54,7 @@ The home screen is a grid of tiles. Each tile opens one page.
 
 ### Teacher and HOD
 
-`components/teacher/TeacherHome.tsx` is the home screen. Attendance, Marks, Report and Feedback first ask for a year and section.
+`components/teacher/TeacherHome.tsx` is the home screen and opens each page. Attendance, Marks, Report and Feedback ask for a year, then a section, on separate pages.
 
 | Page | File (in `components/teacher/`) | What it does |
 |---|---|---|
@@ -82,6 +96,7 @@ The home screen is a grid of tiles. Each tile opens one page.
 | `data/collegeData.ts` | College name, period times, fixed holidays and contacts |
 | `utils/attendance.ts` | Attendance percentage and the status of each day |
 | `utils/date.ts` | Today's date in India |
+| `utils/router.ts` | Page addresses and the Back button |
 | `utils/push.ts` | Turns this device's notifications on and off |
 | `utils/pwa.ts` | Installing the app and updating it |
 | `utils/storage.ts` | What is kept on the phone: language, theme, sign-in and last student data |
@@ -93,7 +108,7 @@ Icons, the logo, the install settings and the service worker (`sw.js`) are in `.
 
 ## How the main flows work
 
-**Sign-in.** `LoginView` sends the username and password. The server returns a token, which `utils/storage.ts` keeps on the phone. `App.tsx` then shows the teacher screens or the student screens. A user with a temporary password must change it first.
+**Sign-in.** `LoginView` sends the username and password. The server returns a token, which `utils/storage.ts` keeps on the phone. `App.tsx` then shows the teacher screens or the student screens. A user with a temporary password must change it first. Students and teachers stay signed in; the HOD (`admin`) is signed out when the app is closed, and after 12 hours at most.
 
 **Taking attendance.**
 
@@ -112,8 +127,8 @@ For the whole day, a student whose periods differ is shown without a colour and 
 
 ## When you change something
 
-- New screen for students: add it in `App.tsx`, a tile in `HomeView.tsx` and its name in `TabId` (`types.ts`).
-- New screen for teachers: add it in `TeacherHome.tsx`.
+- New screen for students: add its address in `renderPage` (`App.tsx`), a tile in `HomeView.tsx` and its name in `TabId` (`types.ts`).
+- New screen for teachers: add its address in `page()` (`TeacherHome.tsx`).
 - New server call: add it to `services/api.ts`.
 - New text: add both English and Tamil.
 - Check your change with `npm run build`.

@@ -3,12 +3,15 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { APP_TEXT } from '../../data/appText';
 import { api, ApiError, type Notice } from '../../services/api';
 import type { EventType, Lang } from '../../types';
+import { back, go } from '../../utils/router';
 import { collegeToday } from '../../utils/date';
 
 const KINDS: EventType[] = ['holiday', 'exam', 'ptm', 'sports', 'cult'];
 const EMPTY = { kind: 'holiday' as EventType, date: '', title: '', time: '', venue: '' };
 
-export function NoticesManager({ lang, onNotify }: { lang: Lang; onNotify: (msg: string) => void }) {
+export function NoticesManager({ lang, adding, onNotify }: {
+  lang: Lang; adding: boolean; onNotify: (msg: string) => void;
+}) {
   const t = APP_TEXT[lang];
   const [notices, setNotices] = useState<Notice[] | null>(null);
   const [form, setForm] = useState(EMPTY);
@@ -36,9 +39,8 @@ export function NoticesManager({ lang, onNotify }: { lang: Lang; onNotify: (msg:
     setBusy(true);
     try {
       await api.noticeAdd(form);
-      setForm({ ...EMPTY, kind: form.kind });
-      setVersion((v) => v + 1);
       onNotify(t.saved);
+      back();
     } catch (err) {
       report(err);
     } finally {
@@ -58,7 +60,8 @@ export function NoticesManager({ lang, onNotify }: { lang: Lang; onNotify: (msg:
 
   return (
     <>
-      <h1 className="page-title">{t.noticesTitle}</h1>
+      <h1 className="page-title">{adding ? `${t.add} · ` : ''}{t.noticesTitle}</h1>
+      {adding ? (
       <form className="card" onSubmit={add} noValidate>
         <div className="field-grid">
           <label>
@@ -91,7 +94,9 @@ export function NoticesManager({ lang, onNotify }: { lang: Lang; onNotify: (msg:
         ))}
         <button type="submit" className="btn" disabled={busy} style={{ marginTop: 12 }}>{t.add}</button>
       </form>
-
+      ) : (
+        <>
+      <button type="button" className="btn" onClick={() => go('notices/add')}>{t.add}</button>
       {failed ? (
         <div className="note-box bad">
           {t.noConnection}{' '}
@@ -117,6 +122,8 @@ export function NoticesManager({ lang, onNotify }: { lang: Lang; onNotify: (msg:
             </button>
           </div>
         ))
+      )}
+        </>
       )}
     </>
   );

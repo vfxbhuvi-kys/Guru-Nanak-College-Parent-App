@@ -1,7 +1,8 @@
-import { CalendarDays, ChevronDown } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { MONTHS, TRANSLATIONS, pickText } from '../data/translations';
 import type { Lang, OfflineSnapshot, ParentPortalDataset } from '../types';
+import { go } from '../utils/router';
 import {
   calcPct,
   getAbsentPeriodsForDay,
@@ -14,12 +15,15 @@ interface AttendanceViewProps {
   lang: Lang;
   portalData: ParentPortalDataset;
   snapshot: OfflineSnapshot;
+  /** The totals, or the day-by-day table. */
+  page: 'summary' | 'record';
 }
 
 export function AttendanceView({
   lang,
   portalData,
   snapshot,
+  page,
 }: AttendanceViewProps) {
   const t = TRANSLATIONS[lang];
   const tamClass = lang === 'ta' ? 'tam' : '';
@@ -77,9 +81,11 @@ export function AttendanceView({
   return (
     <div className="anim-stagger">
       <h1 className={tamClass} style={{ fontSize: 24, fontWeight: 800, margin: '0 0 12px' }}>
-        {t.tileAtt}
+        {page === 'summary' ? t.tileAtt : lang === 'ta' ? 'தினசரி பதிவு' : 'Daily record'}
       </h1>
 
+      {page === 'summary' && (
+        <>
       <div className="card" style={{ textAlign: 'center' }}>
         <div className={`muted ${tamClass}`}>{t.overall}</div>
         <div className={`pct ${summary.totalSum ? statusTier(summary.effectivePct) : ''}`}>
@@ -117,6 +123,14 @@ export function AttendanceView({
         })}
       </div>
 
+      <button type="button" className={`card pick-row ${tamClass}`} onClick={() => go('att/record')}>
+        {lang === 'ta' ? 'தினசரி பதிவு' : 'Daily record'}
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+        </>
+      )}
+
+      {page === 'record' && (
       <div className="card period-table-card">
         <div className="month-select-box">
           <label htmlFor="att-month-select" className={`month-float-label ${tamClass}`}>
@@ -184,6 +198,7 @@ export function AttendanceView({
         </div>
 
       </div>
+      )}
     </div>
   );
 }

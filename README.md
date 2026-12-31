@@ -55,7 +55,7 @@ flowchart LR
 
 ### Main flows
 
-**Sign-in.** The username and password go to the server, which returns a token. The token lasts 30 days and the phone sends it with every call. Ten wrong passwords lock the account for 15 minutes. A user with a temporary password must change it before doing anything else.
+**Sign-in.** The username and password go to the server, which returns a token. The token lasts 30 days and the phone sends it with every call. The `admin` account is different: it is signed out when the app is closed, and after 12 hours at most. Ten wrong passwords lock the account for 15 minutes. A user with a temporary password must change it before doing anything else.
 
 **Attendance.** The teacher picks the class, date, and whole day or one period. Each student is a row: tap it to switch between blue (present) and red (absent), then press Save. Sundays and holidays cannot be marked.
 

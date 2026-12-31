@@ -3,11 +3,13 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { APP_TEXT } from '../../data/appText';
 import { api, ApiError, type Exam } from '../../services/api';
 import type { Lang } from '../../types';
+import { back, go } from '../../utils/router';
 import { collegeToday } from '../../utils/date';
 
-export function ExamsManager({ lang, onNotify }: { lang: Lang; onNotify: (msg: string) => void }) {
+export function ExamsManager({ lang, year, adding, onNotify }: {
+  lang: Lang; year: number; adding: boolean; onNotify: (msg: string) => void;
+}) {
   const t = APP_TEXT[lang];
-  const [year, setYear] = useState(1);
   const [data, setData] = useState<Awaited<ReturnType<typeof api.examList>> | null>(null);
   const [subject, setSubject] = useState('');
   const [date, setDate] = useState('');
@@ -43,9 +45,8 @@ export function ExamsManager({ lang, onNotify }: { lang: Lang; onNotify: (msg: s
     setBusy(true);
     try {
       await api.examAdd({ year, subject, date, session, hall });
-      setDate('');
-      setVersion((v) => v + 1);
       onNotify(t.saved);
+      back();
     } catch (err) {
       report(err);
     } finally {
@@ -65,24 +66,9 @@ export function ExamsManager({ lang, onNotify }: { lang: Lang; onNotify: (msg: s
 
   return (
     <>
-      <h1 className="page-title">{t.examsTitle}</h1>
-      <div className="tabs" role="tablist">
-        {t.year.map((label, i) => (
-          <button
-            key={label}
-            type="button"
-            role="tab"
-            aria-selected={year === i + 1}
-            className={year === i + 1 ? 'on' : ''}
-            onClick={() => {
-              setData(null);
-              setYear(i + 1);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <h1 className="page-title">
+        {adding ? `${t.add} · ` : ''}{t.examsTitle} · {t.year[year - 1]}
+      </h1>
 
       {failed ? (
         <div className="note-box bad">
@@ -94,7 +80,7 @@ export function ExamsManager({ lang, onNotify }: { lang: Lang; onNotify: (msg: s
       ) : !data ? (
         <div className="empty">{t.loading}</div>
       ) : (
-        <>
+        adding ? (
           <form className="card" onSubmit={add} noValidate>
             <label>
               <span className="field-label">{t.subject}</span>
@@ -123,7 +109,9 @@ export function ExamsManager({ lang, onNotify }: { lang: Lang; onNotify: (msg: s
             </label>
             <button type="submit" className="btn" disabled={busy} style={{ marginTop: 12 }}>{t.add}</button>
           </form>
-
+        ) : (
+        <>
+          <button type="button" className="btn" onClick={() => go(`exams/${year}/add`)}>{t.add}</button>
           {data.exams.length === 0 && <div className="empty">{t.nothingYet}</div>}
           {data.exams.map((exam: Exam) => (
             <div key={exam.id} className="card entry-row">
@@ -137,6 +125,7 @@ export function ExamsManager({ lang, onNotify }: { lang: Lang; onNotify: (msg: s
             </div>
           ))}
         </>
+        )
       )}
     </>
   );

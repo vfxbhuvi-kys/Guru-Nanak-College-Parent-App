@@ -5,11 +5,13 @@ import { pickText, TRANSLATIONS } from '../data/translations';
 import { api, type FeedbackMessage } from '../services/api';
 import type { Lang, ParentAlert, ParentPortalDataset } from '../types';
 import { MessageList } from './MessageList';
+import { back, go } from '../utils/router';
 
 interface FeedbackViewProps {
   lang: Lang;
   portalData: ParentPortalDataset;
   alerts: ParentAlert[];
+  page: 'messages' | 'write';
   onNotify: (msg: string) => void;
 }
 
@@ -17,6 +19,7 @@ export function FeedbackView({
   lang,
   portalData,
   alerts,
+  page,
   onNotify,
 }: FeedbackViewProps) {
   const isTamil = lang === 'ta';
@@ -61,7 +64,9 @@ export function FeedbackView({
       await api.feedbackSend({ text: cleaned, subject: portalData.subjects[subjectIndex]?.code });
       setMessageDraft('');
       onNotify(a.sent);
+      // Fetched again, so the new message is there on the page we return to.
       setAttempt((n) => n + 1);
+      back();
     } catch {
       onNotify(a.noConnection);
     } finally {
@@ -71,6 +76,8 @@ export function FeedbackView({
 
   return (
     <div className="anim-stagger feedback-page">
+      {page === 'messages' && (
+        <>
       <div className="feedback-intro">
         <div className="feedback-icon"><MessageSquareText size={24} /></div>
         <h1 className={tamClass}>{isTamil ? 'செய்திகள் & ஆசிரியர் தொடர்பு' : 'Messages & Teacher Contact'}</h1>
@@ -114,6 +121,13 @@ export function FeedbackView({
         </div>
       </section>
 
+          <button type="button" className={`btn ${tamClass}`} onClick={() => go('feedback/write')}>
+            ✏️ {t.write}
+          </button>
+        </>
+      )}
+
+      {page === 'write' && (
       <section className="card message-compose-card">
         <h2 className={tamClass}>✏️ {t.write}</h2>
         <form onSubmit={handleMessageSubmit}>
@@ -143,6 +157,7 @@ export function FeedbackView({
           </div>
         </form>
       </section>
+      )}
     </div>
   );
 }

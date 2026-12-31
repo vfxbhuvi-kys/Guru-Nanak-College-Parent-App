@@ -3061,3 +3061,6 @@ main {
 
 .notify-ask { display: flex; flex-direction: column; gap: 8px; }
 .notify-ask div { display: flex; gap: 8px; }
+
+.hidden { display: none; }
+@media print { .print-only.card { display: block !important; } }

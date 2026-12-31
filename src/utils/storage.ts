@@ -61,8 +61,33 @@ export const storage = {
   getTheme: (): ThemeMode => safeGet<ThemeMode>(KEYS.theme, 'auto'),
   setTheme: (theme: ThemeMode) => safeSet(KEYS.theme, theme),
 
-  getSession: (): Session | null => safeGet<Session | null>(KEYS.session, null),
-  setSession: (session: Session) => safeSet(KEYS.session, session),
+  /** The admin (HOD) sign-in lasts only while the app is open; others are remembered. */
+  getSession: (): Session | null => {
+    try {
+      const open = window.sessionStorage.getItem(KEYS.session);
+      if (open) return JSON.parse(open) as Session;
+    } catch {
+      // Ignore private browsing errors
+    }
+    const saved = safeGet<Session | null>(KEYS.session, null);
+    return saved?.user.role === 'hod' ? null : saved;
+  },
+  setSession: (session: Session) => {
+    if (session.user.role !== 'hod') return safeSet(KEYS.session, session);
+    try {
+      window.localStorage.removeItem(KEYS.session);
+      window.sessionStorage.setItem(KEYS.session, JSON.stringify(session));
+    } catch {
+      // Ignore private browsing errors; the sign-in then lasts until a reload.
+    }
+  },
+  /** Removes an admin sign-in that an older version saved, and returns its token. */
+  dropSavedAdmin: (): string | null => {
+    const saved = safeGet<Session | null>(KEYS.session, null);
+    if (saved?.user.role !== 'hod') return null;
+    window.localStorage.removeItem(KEYS.session);
+    return saved.token;
+  },
 
   getCache: (): StudentCache | null => safeGet<StudentCache | null>(KEYS.cache, null),
   setCache: (cache: StudentCache) => safeSet(KEYS.cache, cache),
@@ -71,6 +96,7 @@ export const storage = {
   clearAccount: () => {
     try {
       [KEYS.session, KEYS.cache, KEYS.sent].forEach((key) => window.localStorage.removeItem(key));
+      window.sessionStorage.removeItem(KEYS.session);
     } catch {
       // Ignore private browsing errors
     }

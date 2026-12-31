@@ -3,13 +3,14 @@ import { APP_TEXT } from '../data/appText';
 import { VISIT_TEXT } from '../data/visitText';
 import { api, type VisitSummary } from '../services/api';
 import type { Lang } from '../types';
+import { go } from '../utils/router';
 import { downloadCsv } from '../utils/csv';
 import { collegeToday } from '../utils/date';
 
 const collegeTime = (iso: string) =>
   new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 
-export function VisitReport({ lang }: { lang: Lang }) {
+export function VisitReport({ lang, page }: { lang: Lang; page: 'summary' | 'scores' | 'replies' }) {
   const t = VISIT_TEXT[lang];
   const a = APP_TEXT[lang];
   const [from, setFrom] = useState('');
@@ -49,9 +50,12 @@ export function VisitReport({ lang }: { lang: Lang }) {
 
   return (
     <div className="visit">
-      <h1 className="page-title">{t.report}</h1>
+      <h1 className="page-title">
+        {page === 'scores' ? t.scorecard : page === 'replies' ? t.replies : t.report}
+      </h1>
       <p className="print-only">{from || '…'} – {to || collegeToday()}</p>
 
+      {page === 'summary' && (
       <div className="card field-grid no-print">
         <label>
           <span className="field-label">{t.from}</span>
@@ -62,6 +66,7 @@ export function VisitReport({ lang }: { lang: Lang }) {
           <input type="date" value={to} max={collegeToday()} onChange={(e) => setTo(e.target.value)} />
         </label>
       </div>
+      )}
 
       {badRange ? (
         <div className="note-box warn">{a.badRange}</div>
@@ -74,19 +79,31 @@ export function VisitReport({ lang }: { lang: Lang }) {
         <div className="empty">{a.loading}</div>
       ) : (
         <>
+          {page === 'summary' && (
           <dl className="card visit-counts">
             <div><dt>{t.replies}</dt><dd>{data.total}</dd></div>
             <div><dt>{t.notSameDay}</dt><dd className={data.notSameDay ? 'low' : ''}>{data.notSameDay}</dd></div>
           </dl>
+          )}
           {!data.total ? (
             <div className="empty">{t.noReplies}</div>
           ) : (
             <>
+              {page === 'summary' && (
+              <>
               <div className="field-grid no-print">
                 <button type="button" className="btn" onClick={download}>{a.excel}</button>
                 <button type="button" className="btn-secondary" onClick={() => window.print()}>{a.pdf}</button>
               </div>
-              <div className="card">
+              {([['visits/scores', t.scorecard], ['visits/replies', t.replies]] as const).map(([path, label]) => (
+                <button key={path} type="button" className="card pick-row no-print" onClick={() => go(path)}>
+                  {label}
+                </button>
+              ))}
+              </>
+              )}
+              {/* The summary page still prints everything, for the PDF. */}
+              <div className={page === 'scores' ? 'card' : page === 'summary' ? 'card print-only' : 'hidden'}>
                 <h2>{t.scorecard}</h2>
                 {data.scores.map((s) => (
                   <div key={s.dept} className="score">
@@ -100,8 +117,8 @@ export function VisitReport({ lang }: { lang: Lang }) {
                   </div>
                 ))}
               </div>
-              {data.replies.map((r) => (
-                <article key={r.id} className="card reply">
+              {page !== 'scores' && data.replies.map((r) => (
+                <article key={r.id} className={page === 'replies' ? 'card reply' : 'card reply print-only'}>
                   <h2>{r.name}</h2>
                   <p className="muted">
                     {r.department}, {r.passedYear}{r.regNo && `, ${r.regNo}`}

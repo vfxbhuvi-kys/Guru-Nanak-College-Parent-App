@@ -8,6 +8,7 @@ import { ChangePassword } from './components/ChangePassword';
 import { CgpaSummaryCard } from './components/CgpaSummaryCard';
 import { DynamicIsland } from './components/DynamicIsland';
 import { EventsView } from './components/EventsView';
+import { ExamsView } from './components/ExamsView';
 import { FeedbackView } from './components/FeedbackView';
 import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
@@ -22,7 +23,10 @@ import { APP_TEXT } from './data/appText';
 import { COLLEGE_DATA } from './data/collegeData';
 import { TRANSLATIONS } from './data/translations';
 import { api, setAuthToken, setSignedOutHandler } from './services/api';
-import type { Lang, TabId, ThemeMode } from './types';
+import type {
+  Lang, OfflineSnapshot, ParentAlert, ParentPortalDataset, TabId, ThemeMode,
+} from './types';
+import { back, go, reset, useRoute } from './utils/router';
 import { registerServiceWorker, syncThemeColor, usePwaInstall } from './utils/pwa';
 import { disablePush, enablePush, forgetPush, pushState, syncPush, type PushState } from './utils/push';
 import { buildSnapshot, storage, type Session, type StudentCache } from './utils/storage';
@@ -30,7 +34,19 @@ import { buildSnapshot, storage, type Session, type StudentCache } from './utils
 /** `/?visit` opens a form for anyone, whether or not this phone is signed in. */
 const isVisitForm = new URLSearchParams(window.location.search).has('visit');
 
-const tabFor = (open: unknown): TabId => (open === 'att' || open === 'feedback' ? open : 'home');
+const pageFor = (open: unknown) => (open === 'att' || open === 'feedback' ? open : '');
+
+// A tapped notification opens the app as `/?open=att`; turn that into the page's address.
+const opened = pageFor(new URLSearchParams(window.location.search).get('open'));
+if (opened) reset(opened);
+
+// Older versions remembered the admin sign-in. End it, here and on the server.
+const oldAdmin = storage.dropSavedAdmin();
+if (oldAdmin) {
+  setAuthToken(oldAdmin);
+  api.logout().catch(() => undefined);
+  setAuthToken('');
+}
 
 export function App() {
   const [lang, setLang] = useState<Lang>(() => storage.getLang());
@@ -46,10 +62,8 @@ export function App() {
     () => typeof navigator !== 'undefined' && !navigator.onLine
   );
   const [menuOpen, setMenuOpen] = useState(false);
-  const [changing, setChanging] = useState(false);
   const [islandExpanded, setIslandExpanded] = useState(false);
-  // A tapped notification opens the app on its screen.
-  const [activeTab, setActiveTab] = useState<TabId>(() => tabFor(new URLSearchParams(window.location.search).get('open')));
+  const route = useRoute();
   /** Bumped by a tapped notification, so what it is about is fetched again. */
   const [refresh, setRefresh] = useState(0);
   const [push, setPush] = useState<PushState>('unsupported');
@@ -101,8 +115,7 @@ export function App() {
     setSession(null);
     setCache(null);
     setMenuOpen(false);
-    setChanging(false);
-    setActiveTab('home');
+    reset();
   }
 
   useEffect(() => {
@@ -110,7 +123,8 @@ export function App() {
   }, []);
 
   // Reload the student's record on sign-in, on reconnect, and on each return to Home.
-  const onHome = activeTab === 'home';
+  const onHome = route === '';
+  const changing = route === 'password';
   useEffect(() => {
     if (!isStudent || session?.user.mustChange || isOffline) return;
     let cancelled = false;
@@ -147,7 +161,7 @@ export function App() {
     if (!('serviceWorker' in navigator)) return;
     const onMessage = (event: MessageEvent) => {
       if (event.data?.type !== 'OPEN') return;
-      setActiveTab(tabFor(event.data.open));
+      go(pageFor(event.data.open));
       setRefresh((n) => n + 1);
     };
     navigator.serviceWorker.addEventListener('message', onMessage);
@@ -183,7 +197,6 @@ export function App() {
     setAuthToken(next.token);
     storage.setSession(next);
     setSession(next);
-    setActiveTab('home');
   }
 
   function handleSignOut() {
@@ -192,17 +205,14 @@ export function App() {
     clearAccount();
   }
 
-  function handleNavigate(tab: TabId) {
-    setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  const handleNavigate = (tab: TabId) => go(tab === 'home' ? '' : tab);
 
   function handlePasswordChanged() {
     if (!session) return;
     const next = { ...session, user: { ...session.user, mustChange: false } };
     storage.setSession(next);
     setSession(next);
-    setChanging(false);
+    reset();
     showToast(APP_TEXT[lang].saved);
   }
 
@@ -242,44 +252,52 @@ export function App() {
           </div>
         )}
 
-        {activeTab !== 'home' && (
+        {route !== '' && (
           <div className="subpage-bar">
             <button
               type="button"
               className={`back-pill-btn ${tamClass}`}
-              onClick={() => handleNavigate('home')}
+              onClick={back}
             >
               <ArrowLeft size={16} aria-hidden="true" />
-              {t.backToHome}
+              {APP_TEXT[lang].back}
             </button>
           </div>
         )}
 
-        {activeTab === 'home' && (
-          <HomeView
+        {renderPage(portalData, snapshot, alerts)}
+      </>
+    );
+  }
+
+  function renderPage(data: ParentPortalDataset, snapshot: OfflineSnapshot, alerts: ParentAlert[]) {
+    switch (route) {
+      case 'marks':
+        return <MarksView lang={lang} portalData={data} snapshot={snapshot} />;
+      case 'att':
+      case 'att/record':
+        return (
+          <AttendanceView
             lang={lang}
-            portalData={portalData}
+            portalData={data}
             snapshot={snapshot}
-            alerts={alerts}
-            onNavigate={handleNavigate}
+            page={route === 'att' ? 'summary' : 'record'}
           />
-        )}
-        {activeTab === 'marks' && (
-          <MarksView lang={lang} portalData={portalData} snapshot={snapshot} />
-        )}
-        {activeTab === 'att' && (
-          <AttendanceView lang={lang} portalData={portalData} snapshot={snapshot} />
-        )}
-        {activeTab === 'cgpa' && (
-          <CgpaSummaryCard lang={lang} semesters={snapshot.semesters} subjects={snapshot.subjects} />
-        )}
-        {activeTab === 'backlogs' && <ArrearsCard lang={lang} arrears={snapshot.arrears} />}
-        {activeTab === 'exams' && <EventsView lang={lang} portalData={portalData} />}
-        {activeTab === 'ptm' && <PtmView lang={lang} portalData={portalData} />}
-        {activeTab === 'calendar' && (
-          <CalendarView lang={lang} portalData={portalData} snapshot={snapshot} />
-        )}
-        {activeTab === 'alerts' && (
+        );
+      case 'cgpa':
+        return <CgpaSummaryCard lang={lang} semesters={snapshot.semesters} subjects={snapshot.subjects} />;
+      case 'backlogs':
+        return <ArrearsCard lang={lang} arrears={snapshot.arrears} />;
+      case 'exams':
+        return <ExamsView lang={lang} portalData={data} />;
+      case 'events':
+        return <EventsView lang={lang} portalData={data} />;
+      case 'ptm':
+        return <PtmView lang={lang} portalData={data} />;
+      case 'calendar':
+        return <CalendarView lang={lang} portalData={data} snapshot={snapshot} />;
+      case 'alerts':
+        return (
           <AlertsView
             lang={lang}
             alerts={alerts}
@@ -287,19 +305,32 @@ export function App() {
             onSelectAlert={(alert) => markAlertsRead(alert.id)}
             onNavigate={handleNavigate}
           />
-        )}
-        {activeTab === 'feedback' && (
+        );
+      case 'feedback':
+      case 'feedback/write':
+        return (
           <FeedbackView
             key={refresh}
             lang={lang}
-            portalData={portalData}
+            portalData={data}
             alerts={alerts}
+            page={route === 'feedback' ? 'messages' : 'write'}
             onNotify={showToast}
           />
-        )}
-        {activeTab === 'contacts' && <MessagesView lang={lang} portalData={portalData} />}
-      </>
-    );
+        );
+      case 'contacts':
+        return <MessagesView lang={lang} portalData={data} />;
+      default:
+        return (
+          <HomeView
+            lang={lang}
+            portalData={data}
+            snapshot={snapshot}
+            alerts={alerts}
+            onNavigate={handleNavigate}
+          />
+        );
+    }
   }
 
   return (
@@ -343,8 +374,8 @@ export function App() {
           onChangeLang={setLang}
           onSignOut={handleSignOut}
           onChangePassword={() => {
-            setChanging(true);
             setMenuOpen(false);
+            go('password');
           }}
           onClose={() => setMenuOpen(false)}
         />
@@ -361,7 +392,7 @@ export function App() {
       )}
 
       <main className={tamClass}>
-        {canNotify && push === 'off' && !askLater && activeTab === 'home' && !changing && (
+        {canNotify && push === 'off' && !askLater && onHome && (
           <div className="note-box info notify-ask">
             <span>{APP_TEXT[lang].notifyAsk}</span>
             <div>
@@ -390,7 +421,7 @@ export function App() {
           <>
             {!session.user.mustChange && (
               <div className="subpage-bar">
-                <button type="button" className="back-pill-btn" onClick={() => setChanging(false)}>
+                <button type="button" className="back-pill-btn" onClick={back}>
                   <ArrowLeft size={16} aria-hidden="true" />
                   {APP_TEXT[lang].back}
                 </button>
@@ -399,7 +430,7 @@ export function App() {
             <ChangePassword lang={lang} forced={!!session.user.mustChange} onDone={handlePasswordChanged} />
           </>
         ) : session.user.role === 'teacher' || session.user.role === 'hod' ? (
-          <TeacherHome lang={lang} name={session.user.name} isHod={session.user.role === 'hod'} onNotify={showToast} />
+          <TeacherHome lang={lang} name={session.user.name} isHod={session.user.role === 'hod'} route={route} onNotify={showToast} />
         ) : (
           renderStudent()
         )}

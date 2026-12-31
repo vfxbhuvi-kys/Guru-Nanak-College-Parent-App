@@ -1,23 +1,25 @@
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { APP_TEXT } from '../../data/appText';
 import { api, type FeedbackMessage, type InboxStudent } from '../../services/api';
 import { MessageList } from '../MessageList';
+import { go } from '../../utils/router';
 import type { SheetProps } from './AttendanceSheet';
 
-export function FeedbackSheet({ lang, year, section, dirty, onNotify }: SheetProps) {
+export function FeedbackSheet({
+  lang, year, section, dirty, onNotify, selectedId,
+}: SheetProps & { selectedId?: number }) {
   const t = APP_TEXT[lang];
   const [students, setStudents] = useState<InboxStudent[] | null>(null);
-  const [selected, setSelected] = useState<InboxStudent | null>(null);
   const [messages, setMessages] = useState<FeedbackMessage[] | null>(null);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const selected = students?.find((s) => s.id === selectedId);
 
   // Reloaded on the way back from a thread, so a replied one moves down.
   useEffect(() => {
-    if (selected) return;
     let cancelled = false;
     setFailed(false);
     api
@@ -27,7 +29,7 @@ export function FeedbackSheet({ lang, year, section, dirty, onNotify }: SheetPro
     return () => {
       cancelled = true;
     };
-  }, [year, section, selected, attempt]);
+  }, [year, section, selectedId, attempt]);
 
   useEffect(() => {
     setMessages(null);
@@ -43,7 +45,7 @@ export function FeedbackSheet({ lang, year, section, dirty, onNotify }: SheetPro
     return () => {
       cancelled = true;
     };
-  }, [selected, attempt]);
+  }, [selected?.id, attempt]);
 
   async function send(e: FormEvent) {
     e.preventDefault();
@@ -74,13 +76,14 @@ export function FeedbackSheet({ lang, year, section, dirty, onNotify }: SheetPro
     );
   }
 
+  if (!students) return <div className="empty">{t.loading}</div>;
+
   if (!selected) {
-    if (!students) return <div className="empty">{t.loading}</div>;
     return (
       <>
         <p className="muted" style={{ fontSize: 13 }}>{t.chooseThread}</p>
         {students.map((s) => (
-          <button key={s.id} type="button" className="card pick-row" onClick={() => setSelected(s)}>
+          <button key={s.id} type="button" className="card pick-row" onClick={() => go(`feedback/${year}/${section}/${s.id}`)}>
             <span>
               {s.roll}. {s.name[lang]}
               <small className="muted">
@@ -98,17 +101,6 @@ export function FeedbackSheet({ lang, year, section, dirty, onNotify }: SheetPro
 
   return (
     <>
-      <button
-        type="button"
-        className="back-pill-btn"
-        onClick={() => {
-          if (dirty.current && !window.confirm(t.discard)) return;
-          setSelected(null);
-        }}
-      >
-        <ArrowLeft size={16} aria-hidden="true" />
-        {t.back}
-      </button>
       <h2 style={{ margin: '12px 2px' }}>{selected.name[lang]} · {selected.reg}</h2>
 
       <div className="card message-history-card">

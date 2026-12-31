@@ -10,10 +10,12 @@ interface Props {
   onOpen: (missed: Missed) => void;
   /** How many periods are missing, once known. */
   onCount: (periods: number) => void;
+  /** One line with the count, for the home screen. */
+  compact?: boolean;
 }
 
 /** The red warning that stays until every due period is saved. */
-export function MissedAttendance({ lang, showTeacher, onOpen, onCount }: Props) {
+export function MissedAttendance({ lang, showTeacher, onOpen, onCount, compact }: Props) {
   const t = APP_TEXT[lang];
   const [list, setList] = useState<Missed[]>([]);
 
@@ -38,6 +40,13 @@ export function MissedAttendance({ lang, showTeacher, onOpen, onCount }: Props) 
   }, []);
 
   if (!list.length) return null;
+  if (compact) {
+    return (
+      <button type="button" className="note-box bad low-warning" role="alert" onClick={() => onOpen(list[0])}>
+        {t.missedTitle}: {list.reduce((sum, m) => sum + m.periods.length, 0)}
+      </button>
+    );
+  }
   return (
     <div className="note-box bad missed" role="alert">
       <b>{t.missedTitle}</b>

@@ -506,3 +506,12 @@ test('the HOD can use teacher actions and read visit feedback', async () => {
 test('there is no vice principal account', async () => {
   await assert.rejects(db.query(`INSERT INTO users (username, password_hash, role, name_en, name_ta) VALUES ('x', 'x', 'vp', 'x', 'x')`));
 });
+
+test('the admin sign-in is short; others last 30 days', async () => {
+  await db.query(`UPDATE users SET must_change = false, password_hash = $1 WHERE username = 'admin'`, [hashPassword('admin-pass')]);
+  const admin = (await login('admin', 'admin-pass')).body.token;
+  const teach = (await login('teacher', 'teach-pass')).body.token;
+  const later = new Date(NOW.getTime() + 13 * 3_600_000);
+  assert.equal((await handle(db, 'me', {}, admin, later)).status, 401);
+  assert.equal((await handle(db, 'me', {}, teach, later)).status, 200);
+});

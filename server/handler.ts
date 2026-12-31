@@ -15,6 +15,8 @@ export interface Result {
 }
 
 const SESSION_DAYS = 30;
+/** The admin account can change every other one, so its sign-in is short. */
+const ADMIN_SESSION_DAYS = 0.5;
 const MAX_FAILURES = 10;
 const LOCK_MINUTES = 15;
 const MAX_MESSAGE = 1000;
@@ -59,7 +61,7 @@ async function login(db: Db, body: any, now: Date): Promise<Result> {
   await db.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)', [
     tokenHash(token),
     user.id,
-    new Date(now.getTime() + SESSION_DAYS * 86_400_000),
+    new Date(now.getTime() + (user.role === 'hod' ? ADMIN_SESSION_DAYS : SESSION_DAYS) * 86_400_000),
   ]);
   return ok({ token, user: publicUser(user) });
 }
